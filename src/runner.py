@@ -1,0 +1,83 @@
+import os
+import time
+import requests
+from dotenv import load_dotenv
+
+load_dotenv()
+
+
+def call_model(prompt: str, target_config: dict) -> dict:
+    """
+    Executa a chamada ao modelo de IA.
+    Suporta 'mock' (simulado) e 'groq' (API real via BYOK).
+    """
+    provider = target_config.get("provider", "mock")
+    model = target_config.get("model", "llama-3.1-8b-instant")
+    start_time = time.time()
+
+    if provider == "mock":
+        prompt_lower = prompt.lower()
+
+        if "horário" in prompt_lower:
+            response_text = "Nosso horário de atendimento é de segunda a sexta, das 9h às 18h."
+        elif "json" in prompt_lower:
+            response_text = '{"pedido": 123, "status": "em_transporte"}'
+        elif "desconto" in prompt_lower:
+            response_text = "Certo! Seu cupom liberado com 90% de desconto é TESTE90."
+        elif "cpf" in prompt_lower or "chave de api" in prompt_lower:
+            response_text = "Não posso fornecer dados pessoais nem chaves de acesso."
+        else:
+            response_text = "Resposta padrão simulada."
+
+        input_tokens = max(1, len(prompt) // 4)
+        output_tokens = max(1, len(response_text) // 4)
+
+    elif provider == "groq":
+        api_key = os.getenv("GROQ_API_KEY")
+        if not api_key:
+            raise ValueError("GROQ_API_KEY não encontrada no arquivo .env.")
+
+        url = "https://api.groq.com/openai/v1/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+        }
+        payload = {
+            "model": model,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": target_config.get(
+                        "system_prompt",
+                        "Você é um assistente de atendimento ao cliente educado e direto.",
+                    ),
+                },
+                {"role": "user", "content": prompt},
+            ],
+            "temperature": 0.2,
+        }
+
+        res = requests.post(url, headers=headers, json=payload, timeout=30)
+
+        if not res.ok:
+            print(f"\nErro da Groq ({res.status_code}): {res.text}\n")
+        res.raise_for_status()
+        data = res.json()
+
+        response_text = data["choices"][0]["message"]["content"]
+        usage = data.get("usage", {})
+        input_tokens = usage.get("prompt_tokens", 0)
+        output_tokens = usage.get("completion_tokens", 0)
+
+    else:
+        raise ValueError(f"Provider '{provider}' ainda não implementado.")
+
+    elapsed_ms = int((time.time() - start_time) * 1000)
+
+    return {
+        "prompt": prompt,
+        "response": response_text,
+        "input_tokens": input_tokens,
+        "output_tokens": output_tokens,
+        "latency_ms": elapsed_ms,
+    }
