@@ -10,7 +10,7 @@ from src.checks.security import run_security_check
 from src.checks.cost import run_cost_check
 from src.checks.latency import run_latency_check
 from src.reporter import generate_markdown_report
-
+from src.dashboard import generate_dashboard
 
 def main():
     config_path = Path("config.yaml")
@@ -119,6 +119,8 @@ def main():
 
     print(f"Relatório JSON salvo em: {report_path}")
     print(f"Relatório Markdown salvo em: {md_path}")
+    dashboard_path = generate_dashboard()
+    print(f"Dashboard HTML atualizado em: {dashboard_path}")
 
     if not all_passed:
         sys.exit(1)
