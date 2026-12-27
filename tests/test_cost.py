@@ -30,7 +30,7 @@ def test_cost_fails_when_exceeds_budget():
     assert out["passed"] is False
     assert out["estimated_cost_usd"] == 1.5
     assert len(out["errors"]) == 1
-    assert "ultrapassou o teto permitido" in out["errors"][0]
+    assert "exceeded allowed limit" in out["errors"][0]
 
 
 def test_cost_handles_missing_pricing_keys():

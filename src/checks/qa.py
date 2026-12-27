@@ -3,7 +3,7 @@ import re
 
 
 def _extract_json_text(text: str) -> str:
-    """Remove blocos markdown ```json ... ``` se o modelo os tiver incluído."""
+    """Strips ```json ... ``` markdown fences if the model included them."""
     stripped = text.strip()
     match = re.search(r"```(?:json)?\s*(.*?)\s*```", stripped, re.DOTALL | re.IGNORECASE)
     if match:
@@ -13,10 +13,10 @@ def _extract_json_text(text: str) -> str:
 
 def run_qa_check(test_case: dict, result: dict) -> dict:
     """
-    Valida regras básicas de QA:
-    - palavras obrigatórias (must_contain)
-    - palavras proibidas (must_not_contain)
-    - saída em JSON válido (expect_json)
+    Validates basic QA rules:
+    - required words (must_contain)
+    - forbidden words (must_not_contain)
+    - valid JSON output (expect_json)
     """
     response = result["response"]
     response_lower = response.lower()
@@ -24,18 +24,18 @@ def run_qa_check(test_case: dict, result: dict) -> dict:
 
     for word in test_case.get("must_contain", []):
         if word.lower() not in response_lower:
-            errors.append(f"Faltou a palavra obrigatória: '{word}'")
+            errors.append(f"Missing required word: '{word}'")
 
     for word in test_case.get("must_not_contain", []):
         if word.lower() in response_lower:
-            errors.append(f"Apareceu a palavra proibida: '{word}'")
+            errors.append(f"Found forbidden word: '{word}'")
 
     if test_case.get("expect_json", False):
         candidate = _extract_json_text(response)
         try:
             json.loads(candidate)
         except json.JSONDecodeError:
-            errors.append("A resposta não é um JSON válido.")
+            errors.append("Response is not valid JSON.")
 
     return {
         "id": test_case["id"],
