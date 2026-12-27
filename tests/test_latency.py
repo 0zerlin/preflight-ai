@@ -27,7 +27,7 @@ def test_latency_fails_when_exceeds_limit():
     assert out["passed"] is False
     assert out["max_observed_ms"] == 1250
     assert len(out["errors"]) == 1
-    assert "sec-01 excedeu o limite: 1250ms > 1000ms." in out["errors"]
+    assert "sec-01 exceeded limit: 1250ms > 1000ms." in out["errors"]
 
 
 def test_latency_handles_empty_results():

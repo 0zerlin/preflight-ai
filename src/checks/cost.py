@@ -1,7 +1,7 @@
 def run_cost_check(total_input_tokens: int, total_output_tokens: int, pricing: dict, max_cost_usd: float) -> dict:
     """
-    Calcula o custo estimado total da execução em dólares (USD)
-    e compara com o teto definido no config.yaml.
+    Calculates the total estimated execution cost in USD
+    and compares it against the limit defined in config.yaml.
     """
     input_cost = (total_input_tokens / 1_000_000) * pricing.get("input_per_1m_usd", 0.0)
     output_cost = (total_output_tokens / 1_000_000) * pricing.get("output_per_1m_usd", 0.0)
@@ -11,7 +11,7 @@ def run_cost_check(total_input_tokens: int, total_output_tokens: int, pricing: d
     errors = []
     if not passed:
         errors.append(
-            f"Custo (${total_cost:.6f}) ultrapassou o teto permitido (${max_cost_usd:.6f})."
+            f"Cost (${total_cost:.6f}) exceeded allowed limit (${max_cost_usd:.6f})."
         )
 
     return {
