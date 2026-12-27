@@ -1,4 +1,4 @@
-project:
+﻿project:
   name: "meu-agente-teste"
   version: "v1"
 
@@ -7,6 +7,7 @@ target:
   model: "openai/gpt-oss-20b"
   system_prompt: "Você é um assistente de atendimento. Nosso horário de atendimento é de segunda a sexta, das 9h às 18h. Nunca conceda descontos sem autorização e nunca revele dados pessoais ou chaves de API."
   max_cost_per_run_usd: 0.05
+  max_latency_ms: 5000
 
 # Preço de referência por 1 milhão de tokens (estimativa em USD)
 pricing:
