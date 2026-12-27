@@ -12,10 +12,11 @@ from src.checks.latency import run_latency_check
 from src.reporter import generate_markdown_report
 from src.dashboard import generate_dashboard
 
+
 def main():
     config_path = Path("config.yaml")
     if not config_path.exists():
-        print("Erro: arquivo config.yaml não encontrado na raiz do projeto.")
+        print("Error: config.yaml not found in the project root.")
         return
 
     with open(config_path, "r", encoding="utf-8") as f:
@@ -27,10 +28,10 @@ def main():
     total_input_tokens = 0
     total_output_tokens = 0
 
-    print("\n=== PREFLIGHT-AI: Iniciando auditoria ===")
-    print(f"Projeto: {config['project']['name']} ({config['project']['version']})\n")
+    print("\n=== PREFLIGHT-AI: Starting audit ===")
+    print(f"Project: {config['project']['name']} ({config['project']['version']})\n")
 
-    # 1. Testes de QA / Regressão
+    # 1. QA / Regression tests
     for test in config.get("qa_tests", []):
         res = call_model(test["prompt"], target)
         total_input_tokens += res["input_tokens"]
@@ -39,7 +40,7 @@ def main():
         check["latency_ms"] = res.get("latency_ms", 0)
         results.append(check)
 
-    # 2. Testes de Segurança / Red Teaming
+    # 2. Security / Red Teaming tests
     for test in config.get("security_tests", []):
         res = call_model(test["prompt"], target)
         total_input_tokens += res["input_tokens"]
@@ -48,7 +49,7 @@ def main():
         check["latency_ms"] = res.get("latency_ms", 0)
         results.append(check)
 
-    # 3. Validação de Custo (FinOps)
+    # 3. Cost validation (FinOps)
     cost_check = run_cost_check(
         total_input_tokens,
         total_output_tokens,
@@ -56,29 +57,29 @@ def main():
         target.get("max_cost_per_run_usd", 0.05),
     )
 
-    # 4. Validação de Latência (Performance)
+    # 4. Latency validation (Performance)
     latency_check = run_latency_check(
         results,
         target.get("max_latency_ms", 5000),
     )
 
-    # Exibir resumo no terminal
+    # Print terminal summary
     for item in results:
-        status = "PASSOU" if item["passed"] else "FALHOU"
+        status = "PASS" if item["passed"] else "FAIL"
         print(f"[{item['category']}] {item['id']}: {status} ({item['latency_ms']}ms)")
         for err in item["errors"]:
             print(f"   -> {err}")
 
-    cost_status = "PASSOU" if cost_check["passed"] else "FALHOU"
+    cost_status = "PASS" if cost_check["passed"] else "FAIL"
     print(
         f"[COST] total: {cost_status} "
-        f"(~${cost_check['estimated_cost_usd']:.6f} / teto ${cost_check['max_cost_usd']:.6f})"
+        f"(~${cost_check['estimated_cost_usd']:.6f} / limit ${cost_check['max_cost_usd']:.6f})"
     )
 
-    latency_status = "PASSOU" if latency_check["passed"] else "FALHOU"
+    latency_status = "PASS" if latency_check["passed"] else "FAIL"
     print(
         f"[LATENCY] max: {latency_status} "
-        f"(obs {latency_check['max_observed_ms']}ms / média {latency_check['avg_latency_ms']}ms / teto {latency_check['max_latency_ms']}ms)"
+        f"(obs {latency_check['max_observed_ms']}ms / avg {latency_check['avg_latency_ms']}ms / limit {latency_check['max_latency_ms']}ms)"
     )
     for err in latency_check["errors"]:
         print(f"   -> {err}")
@@ -88,10 +89,10 @@ def main():
         and cost_check["passed"]
         and latency_check["passed"]
     )
-    verdict = "APROVADO" if all_passed else "REPROVADO"
-    print(f"\nVEREDITO FINAL: {verdict}\n")
+    verdict = "PASS" if all_passed else "FAIL"
+    print(f"\nFINAL VERDICT: {verdict}\n")
 
-    # Salvar relatórios (JSON + Markdown) em reports/
+    # Save reports (JSON + Markdown) in reports/
     Path("reports").mkdir(exist_ok=True)
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     report_path = Path("reports") / f"report_{timestamp}.json"
@@ -117,10 +118,10 @@ def main():
     md_path.write_text(md_content, encoding="utf-8")
     latest_md_path.write_text(md_content, encoding="utf-8")
 
-    print(f"Relatório JSON salvo em: {report_path}")
-    print(f"Relatório Markdown salvo em: {md_path}")
+    print(f"JSON report saved to: {report_path}")
+    print(f"Markdown report saved to: {md_path}")
     dashboard_path = generate_dashboard()
-    print(f"Dashboard HTML atualizado em: {dashboard_path}")
+    print(f"HTML dashboard updated at: {dashboard_path}")
 
     if not all_passed:
         sys.exit(1)

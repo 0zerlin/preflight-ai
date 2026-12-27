@@ -8,41 +8,41 @@ def generate_markdown_report(
     cost: dict,
     latency: dict | None = None,
 ) -> str:
-    icon = "✅" if verdict == "APROVADO" else "❌"
+    icon = "✅" if verdict == "PASS" else "❌"
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     lines = [
         f"## {icon} Preflight-AI Report — `{verdict}`",
         "",
-        f"**Projeto:** {project['name']} (`{project['version']}`)  ",
-        f"**Gerado em:** {timestamp}",
+        f"**Project:** {project['name']} (`{project['version']}`)  ",
+        f"**Generated at:** {timestamp}",
         "",
-        "### Checks (QA & Segurança)",
+        "### Checks (QA & Security)",
         "",
-        "| Categoria | ID | Status | Latência | Detalhes |",
+        "| Category | ID | Status | Latency | Details |",
         "| :--- | :--- | :---: | :---: | :--- |",
     ]
 
     for item in checks:
-        status = "✅ PASSOU" if item["passed"] else "❌ FALHOU"
+        status = "✅ PASS" if item["passed"] else "❌ FAIL"
         item_latency = f"`{item.get('latency_ms', 0)}ms`"
         details = "; ".join(item["errors"]) if item["errors"] else "OK"
         lines.append(
             f"| `{item['category']}` | `{item['id']}` | {status} | {item_latency} | {details} |"
         )
 
-    cost_status = "✅ PASSOU" if cost["passed"] else "❌ FALHOU"
+    cost_status = "✅ PASS" if cost["passed"] else "❌ FAIL"
     lines.extend([
         "",
-        "### Custo (FinOps)",
+        "### Cost (FinOps)",
         "",
-        "| Métrica | Valor |",
+        "| Metric | Value |",
         "| :--- | :--- |",
         f"| Status | {cost_status} |",
-        f"| Tokens de entrada | `{cost['input_tokens']}` |",
-        f"| Tokens de saída | `{cost['output_tokens']}` |",
-        f"| Custo estimado | `${cost['estimated_cost_usd']:.6f}` |",
-        f"| Teto permitido | `${cost['max_cost_usd']:.6f}` |",
+        f"| Input tokens | `{cost['input_tokens']}` |",
+        f"| Output tokens | `{cost['output_tokens']}` |",
+        f"| Estimated cost | `${cost['estimated_cost_usd']:.6f}` |",
+        f"| Allowed limit | `${cost['max_cost_usd']:.6f}` |",
     ])
 
     if cost["errors"]:
@@ -51,17 +51,17 @@ def generate_markdown_report(
             lines.append(f"> ⚠️ {err}")
 
     if latency is not None:
-        latency_status = "✅ PASSOU" if latency["passed"] else "❌ FALHOU"
+        latency_status = "✅ PASS" if latency["passed"] else "❌ FAIL"
         lines.extend([
             "",
-            "### Latência (Performance)",
+            "### Latency (Performance)",
             "",
-            "| Métrica | Valor |",
+            "| Metric | Value |",
             "| :--- | :--- |",
             f"| Status | {latency_status} |",
-            f"| Média | `{latency['avg_latency_ms']}ms` |",
-            f"| Máxima observada | `{latency['max_observed_ms']}ms` |",
-            f"| Teto permitido | `{latency['max_latency_ms']}ms` |",
+            f"| Average | `{latency['avg_latency_ms']}ms` |",
+            f"| Max observed | `{latency['max_observed_ms']}ms` |",
+            f"| Allowed limit | `{latency['max_latency_ms']}ms` |",
         ])
 
         if latency["errors"]:

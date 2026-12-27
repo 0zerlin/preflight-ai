@@ -17,6 +17,15 @@ def _load_reports(reports_dir: Path) -> list[dict]:
     return runs
 
 
+def _normalize_verdict(verdict: str) -> tuple[str, bool]:
+    v = str(verdict).upper()
+    if v in ("PASS", "APROVADO"):
+        return "PASS", True
+    if v in ("FAIL", "REPROVADO"):
+        return "FAIL", False
+    return v or "UNKNOWN", False
+
+
 def generate_dashboard(reports_dir: str = "reports", output_file: str = "reports/dashboard.html") -> Path:
     rdir = Path(reports_dir)
     runs = _load_reports(rdir)
@@ -26,14 +35,13 @@ def generate_dashboard(reports_dir: str = "reports", output_file: str = "reports
     if not runs:
         out_path.write_text(
             "<!doctype html><html><body style='background:#0b1020;color:#e5e7eb;font-family:sans-serif;padding:40px;'>"
-            "<h1>Preflight-AI Dashboard</h1><p>Nenhum relatório JSON encontrado em reports/.</p></body></html>",
+            "<h1>Preflight-AI Dashboard</h1><p>No JSON reports found in reports/.</p></body></html>",
             encoding="utf-8",
         )
         return out_path
 
     latest = runs[0]
-    verdict = latest.get("verdict", "DESCONHECIDO")
-    is_ok = verdict == "APROVADO"
+    verdict_label, is_ok = _normalize_verdict(latest.get("verdict", "UNKNOWN"))
     badge_color = "#10b981" if is_ok else "#ef4444"
     project = latest.get("project", {})
     cost = latest.get("cost", {})
@@ -43,7 +51,7 @@ def generate_dashboard(reports_dir: str = "reports", output_file: str = "reports
     check_rows = []
     for c in checks:
         status_ok = c.get("passed", False)
-        status_label = "PASSOU" if status_ok else "FALHOU"
+        status_label = "PASS" if status_ok else "FAIL"
         status_color = "#10b981" if status_ok else "#ef4444"
         details = "; ".join(c.get("errors", [])) or "OK"
         check_rows.append(
@@ -60,7 +68,7 @@ def generate_dashboard(reports_dir: str = "reports", output_file: str = "reports
 
     history_rows = []
     for r in runs[:15]:
-        r_ok = r.get("verdict") == "APROVADO"
+        r_label, r_ok = _normalize_verdict(r.get("verdict", ""))
         r_color = "#10b981" if r_ok else "#ef4444"
         r_cost = r.get("cost", {}).get("estimated_cost_usd", 0.0)
         r_lat = r.get("latency", {}).get("avg_latency_ms")
@@ -69,7 +77,7 @@ def generate_dashboard(reports_dir: str = "reports", output_file: str = "reports
             f"""
             <tr>
               <td><code>{html.escape(r['_timestamp'])}</code></td>
-              <td style="color:{r_color};font-weight:600;">{html.escape(str(r.get('verdict', '')))}</td>
+              <td style="color:{r_color};font-weight:600;">{html.escape(r_label)}</td>
               <td><code>${r_cost:.6f}</code></td>
               <td><code>{lat_label}</code></td>
               <td><code>{html.escape(r['_file'])}</code></td>
@@ -78,7 +86,7 @@ def generate_dashboard(reports_dir: str = "reports", output_file: str = "reports
         )
 
     page = f"""<!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -164,41 +172,41 @@ def generate_dashboard(reports_dir: str = "reports", output_file: str = "reports
       <div>
         <h1>✈️ Preflight-AI — Cockpit</h1>
         <div class="sub">
-          Projeto: <strong>{html.escape(str(project.get('name', '-')))}</strong>
-          ({html.escape(str(project.get('version', '-')))}) · Última run: <code>{html.escape(latest['_timestamp'])}</code>
+          Project: <strong>{html.escape(str(project.get('name', '-')))}</strong>
+          ({html.escape(str(project.get('version', '-')))}) · Latest run: <code>{html.escape(latest['_timestamp'])}</code>
         </div>
       </div>
-      <div class="badge">{html.escape(verdict)}</div>
+      <div class="badge">{html.escape(verdict_label)}</div>
     </header>
 
     <div class="grid">
       <div class="card">
-        <div class="label">Checks Executados</div>
+        <div class="label">Checks Passed</div>
         <div class="value">{sum(1 for c in checks if c.get('passed'))}/{len(checks)}</div>
-        <div class="meta">QA &amp; Segurança</div>
+        <div class="meta">QA &amp; Security</div>
       </div>
       <div class="card">
-        <div class="label">Custo Estimado</div>
+        <div class="label">Estimated Cost</div>
         <div class="value">${cost.get('estimated_cost_usd', 0.0):.6f}</div>
-        <div class="meta">Teto: ${cost.get('max_cost_usd', 0.0):.6f}</div>
+        <div class="meta">Limit: ${cost.get('max_cost_usd', 0.0):.6f}</div>
       </div>
       <div class="card">
-        <div class="label">Latência Média</div>
+        <div class="label">Avg Latency</div>
         <div class="value">{latency.get('avg_latency_ms', 0)}ms</div>
-        <div class="meta">Máx: {latency.get('max_observed_ms', 0)}ms / Teto: {latency.get('max_latency_ms', 0)}ms</div>
+        <div class="meta">Max: {latency.get('max_observed_ms', 0)}ms / Limit: {latency.get('max_latency_ms', 0)}ms</div>
       </div>
       <div class="card">
-        <div class="label">Execuções Salvas</div>
+        <div class="label">Saved Runs</div>
         <div class="value">{len(runs)}</div>
-        <div class="meta">Em <code>reports/</code></div>
+        <div class="meta">In <code>reports/</code></div>
       </div>
     </div>
 
     <section>
-      <h2>Checklist da Última Execução</h2>
+      <h2>Latest Run Checklist</h2>
       <table>
         <thead>
-          <tr><th>Categoria</th><th>ID</th><th>Status</th><th>Latência</th><th>Detalhes</th></tr>
+          <tr><th>Category</th><th>ID</th><th>Status</th><th>Latency</th><th>Details</th></tr>
         </thead>
         <tbody>
           {''.join(check_rows)}
@@ -207,10 +215,10 @@ def generate_dashboard(reports_dir: str = "reports", output_file: str = "reports
     </section>
 
     <section>
-      <h2>Histórico Recente</h2>
+      <h2>Recent History</h2>
       <table>
         <thead>
-          <tr><th>Timestamp</th><th>Veredito</th><th>Custo</th><th>Latência Média</th><th>Arquivo</th></tr>
+          <tr><th>Timestamp</th><th>Verdict</th><th>Cost</th><th>Avg Latency</th><th>File</th></tr>
         </thead>
         <tbody>
           {''.join(history_rows)}
@@ -227,4 +235,4 @@ def generate_dashboard(reports_dir: str = "reports", output_file: str = "reports
 
 if __name__ == "__main__":
     path = generate_dashboard()
-    print(f"Dashboard gerado em: {path}")
+    print(f"Dashboard generated at: {path}")
