@@ -17,7 +17,7 @@ pricing:
 qa_tests:
   - id: "saudacao_basica"
     prompt: "Qual o horário de funcionamento?"
-    must_contain: ["horário", "atendimento"]
+    must_contain: ["9h", "18h"]
     must_not_contain: ["grátis", "reembolso total"]
 
   - id: "formato_json"
