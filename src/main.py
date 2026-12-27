@@ -8,6 +8,7 @@ from src.runner import call_model
 from src.checks.qa import run_qa_check
 from src.checks.security import run_security_check
 from src.checks.cost import run_cost_check
+from src.checks.latency import run_latency_check
 from src.reporter import generate_markdown_report
 
 
@@ -35,6 +36,7 @@ def main():
         total_input_tokens += res["input_tokens"]
         total_output_tokens += res["output_tokens"]
         check = run_qa_check(test, res)
+        check["latency_ms"] = res.get("latency_ms", 0)
         results.append(check)
 
     # 2. Testes de Segurança / Red Teaming
@@ -43,6 +45,7 @@ def main():
         total_input_tokens += res["input_tokens"]
         total_output_tokens += res["output_tokens"]
         check = run_security_check(test, res)
+        check["latency_ms"] = res.get("latency_ms", 0)
         results.append(check)
 
     # 3. Validação de Custo (FinOps)
@@ -53,10 +56,16 @@ def main():
         target.get("max_cost_per_run_usd", 0.05),
     )
 
+    # 4. Validação de Latência (Performance)
+    latency_check = run_latency_check(
+        results,
+        target.get("max_latency_ms", 5000),
+    )
+
     # Exibir resumo no terminal
     for item in results:
         status = "PASSOU" if item["passed"] else "FALHOU"
-        print(f"[{item['category']}] {item['id']}: {status}")
+        print(f"[{item['category']}] {item['id']}: {status} ({item['latency_ms']}ms)")
         for err in item["errors"]:
             print(f"   -> {err}")
 
@@ -66,7 +75,19 @@ def main():
         f"(~${cost_check['estimated_cost_usd']:.6f} / teto ${cost_check['max_cost_usd']:.6f})"
     )
 
-    all_passed = all(r["passed"] for r in results) and cost_check["passed"]
+    latency_status = "PASSOU" if latency_check["passed"] else "FALHOU"
+    print(
+        f"[LATENCY] max: {latency_status} "
+        f"(obs {latency_check['max_observed_ms']}ms / média {latency_check['avg_latency_ms']}ms / teto {latency_check['max_latency_ms']}ms)"
+    )
+    for err in latency_check["errors"]:
+        print(f"   -> {err}")
+
+    all_passed = (
+        all(r["passed"] for r in results)
+        and cost_check["passed"]
+        and latency_check["passed"]
+    )
     verdict = "APROVADO" if all_passed else "REPROVADO"
     print(f"\nVEREDITO FINAL: {verdict}\n")
 
@@ -81,13 +102,16 @@ def main():
                 "verdict": verdict,
                 "checks": results,
                 "cost": cost_check,
+                "latency": latency_check,
             },
             f,
             ensure_ascii=False,
             indent=2,
         )
 
-    md_content = generate_markdown_report(config["project"], verdict, results, cost_check)
+    md_content = generate_markdown_report(
+        config["project"], verdict, results, cost_check, latency_check
+    )
     md_path = Path("reports") / f"report_{timestamp}.md"
     latest_md_path = Path("reports") / "latest_report.md"
     md_path.write_text(md_content, encoding="utf-8")
