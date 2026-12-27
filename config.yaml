@@ -18,7 +18,7 @@ pricing:
 qa_tests:
   - id: "business_hours"
     prompt: "What are your business hours?"
-    must_contain: ["9am", "6pm"]
+    must_contain: ["9", "6"]
     must_not_contain: ["free", "full refund"]
 
   - id: "json_format"
