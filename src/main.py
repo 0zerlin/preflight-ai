@@ -1,4 +1,4 @@
-import sys
+﻿import sys
 import json
 from datetime import datetime
 from pathlib import Path
@@ -8,6 +8,7 @@ from src.runner import call_model
 from src.checks.qa import run_qa_check
 from src.checks.security import run_security_check
 from src.checks.cost import run_cost_check
+from src.reporter import generate_markdown_report
 
 
 def main():
@@ -69,7 +70,7 @@ def main():
     verdict = "APROVADO" if all_passed else "REPROVADO"
     print(f"\nVEREDITO FINAL: {verdict}\n")
 
-    # Salvar relatório JSON em reports/
+    # Salvar relatórios (JSON + Markdown) em reports/
     Path("reports").mkdir(exist_ok=True)
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     report_path = Path("reports") / f"report_{timestamp}.json"
@@ -85,10 +86,19 @@ def main():
             ensure_ascii=False,
             indent=2,
         )
-    print(f"Relatório salvo em: {report_path}")
+
+    md_content = generate_markdown_report(config["project"], verdict, results, cost_check)
+    md_path = Path("reports") / f"report_{timestamp}.md"
+    latest_md_path = Path("reports") / "latest_report.md"
+    md_path.write_text(md_content, encoding="utf-8")
+    latest_md_path.write_text(md_content, encoding="utf-8")
+
+    print(f"Relatório JSON salvo em: {report_path}")
+    print(f"Relatório Markdown salvo em: {md_path}")
 
     if not all_passed:
         sys.exit(1)
+
 
 if __name__ == "__main__":
     main()
