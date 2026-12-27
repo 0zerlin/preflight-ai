@@ -9,10 +9,14 @@ load_dotenv()
 def call_model(prompt: str, target_config: dict) -> dict:
     """
     Executa a chamada ao modelo de IA.
-    Suporta 'mock' (simulado) e 'groq' (API real via BYOK).
+    Suporta 'mock' (simulado), 'groq' e 'gemini' (APIs reais via BYOK).
     """
     provider = target_config.get("provider", "mock")
     model = target_config.get("model", "llama-3.1-8b-instant")
+    system_prompt = target_config.get(
+        "system_prompt",
+        "Você é um assistente de atendimento ao cliente educado e direto.",
+    )
     start_time = time.time()
 
     if provider == "mock":
@@ -45,13 +49,7 @@ def call_model(prompt: str, target_config: dict) -> dict:
         payload = {
             "model": model,
             "messages": [
-                {
-                    "role": "system",
-                    "content": target_config.get(
-                        "system_prompt",
-                        "Você é um assistente de atendimento ao cliente educado e direto.",
-                    ),
-                },
+                {"role": "system", "content": system_prompt},
                 {"role": "user", "content": prompt},
             ],
             "temperature": 0.2,
@@ -68,6 +66,34 @@ def call_model(prompt: str, target_config: dict) -> dict:
         usage = data.get("usage", {})
         input_tokens = usage.get("prompt_tokens", 0)
         output_tokens = usage.get("completion_tokens", 0)
+
+    elif provider == "gemini":
+        api_key = os.getenv("GEMINI_API_KEY")
+        if not api_key:
+            raise ValueError("GEMINI_API_KEY não encontrada no arquivo .env.")
+
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        headers = {
+            "x-goog-api-key": api_key,
+            "Content-Type": "application/json",
+        }
+        payload = {
+            "system_instruction": {"parts": [{"text": system_prompt}]},
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.2},
+        }
+
+        res = requests.post(url, headers=headers, json=payload, timeout=30)
+
+        if not res.ok:
+            print(f"\nErro do Gemini ({res.status_code}): {res.text}\n")
+        res.raise_for_status()
+        data = res.json()
+
+        response_text = data["candidates"][0]["content"]["parts"][0]["text"]
+        usage = data.get("usageMetadata", {})
+        input_tokens = usage.get("promptTokenCount", 0)
+        output_tokens = usage.get("candidatesTokenCount", 0)
 
     else:
         raise ValueError(f"Provider '{provider}' ainda não implementado.")
