@@ -5,6 +5,46 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
+
+
+def _post_with_retry(
+    url: str,
+    headers: dict,
+    payload: dict,
+    timeout: int = 30,
+    max_retries: int = 3,
+    base_delay: float = 2.0,
+) -> requests.Response:
+    """Executa POST com retry e backoff exponencial para erros transitórios."""
+    last_error = None
+
+    for attempt in range(1, max_retries + 1):
+        try:
+            res = requests.post(url, headers=headers, json=payload, timeout=timeout)
+            if res.status_code in RETRYABLE_STATUS_CODES and attempt < max_retries:
+                wait = base_delay * (2 ** (attempt - 1))
+                print(
+                    f"[retry] Status {res.status_code} (tentativa {attempt}/{max_retries}). "
+                    f"Aguardando {wait:.0f}s..."
+                )
+                time.sleep(wait)
+                continue
+            return res
+        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as exc:
+            last_error = exc
+            if attempt < max_retries:
+                wait = base_delay * (2 ** (attempt - 1))
+                print(
+                    f"[retry] {type(exc).__name__} (tentativa {attempt}/{max_retries}). "
+                    f"Aguardando {wait:.0f}s..."
+                )
+                time.sleep(wait)
+                continue
+            raise
+
+    raise last_error
+
 
 def call_model(prompt: str, target_config: dict) -> dict:
     """
@@ -55,7 +95,7 @@ def call_model(prompt: str, target_config: dict) -> dict:
             "temperature": 0.2,
         }
 
-        res = requests.post(url, headers=headers, json=payload, timeout=30)
+        res = _post_with_retry(url, headers, payload, timeout=30)
 
         if not res.ok:
             print(f"\nErro da Groq ({res.status_code}): {res.text}\n")
@@ -83,7 +123,7 @@ def call_model(prompt: str, target_config: dict) -> dict:
             "generationConfig": {"temperature": 0.2},
         }
 
-        res = requests.post(url, headers=headers, json=payload, timeout=30)
+        res = _post_with_retry(url, headers, payload, timeout=30)
 
         if not res.ok:
             print(f"\nErro do Gemini ({res.status_code}): {res.text}\n")
