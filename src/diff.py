@@ -7,8 +7,8 @@ def load_json_report(path: Path) -> dict:
 
 
 def compute_diff(current: dict, baseline: dict) -> dict:
-    cur_cost = float(current.get("cost", {}).get("estimated_cost_usd", 0.0))
-    base_cost = float(baseline.get("cost", {}).get("estimated_cost_usd", 0.0))
+    cur_cost = float(current.get("cost", {}).get("estimated_cost_usd", 0.0) or 0.0)
+    base_cost = float(baseline.get("cost", {}).get("estimated_cost_usd", 0.0) or 0.0)
     cost_delta = cur_cost - base_cost
     cost_pct = ((cost_delta / base_cost) * 100.0) if base_cost > 0 else None
 
@@ -46,23 +46,40 @@ def compute_diff(current: dict, baseline: dict) -> dict:
 def _fmt_pct(pct: float | None) -> str:
     if pct is None:
         return "n/a"
-    sign = "+" if pct > 0 else ""
-    return f"{sign}{pct:.1f}%"
+    rounded = round(pct, 1)
+    if rounded == 0:
+        return "0.0%"
+    sign = "+" if rounded > 0 else ""
+    return f"{sign}{rounded:.1f}%"
+
+
+def _fmt_usd_delta(delta: float) -> str:
+    rounded = round(delta, 6)
+    if rounded == 0:
+        return "$0.000000"
+    sign = "+" if rounded > 0 else "-"
+    return f"{sign}${abs(rounded):.6f}"
+
+
+def _fmt_ms_delta(delta: float) -> str:
+    rounded = round(delta, 1)
+    if rounded == 0:
+        return "0.0ms"
+    sign = "+" if rounded > 0 else ""
+    return f"{sign}{rounded:.1f}ms"
 
 
 def format_diff_markdown(diff: dict, baseline_name: str = "previous run") -> str:
     c = diff["cost"]
     lat = diff["latency"]
-    cost_sign = "+" if c["delta_usd"] > 0 else ""
-    lat_sign = "+" if lat["delta_ms"] > 0 else ""
 
     lines = [
         f"### Regression Diff (vs `{baseline_name}`)",
         "",
         "| Metric | Baseline | Current | Delta |",
         "| :--- | ---: | ---: | ---: |",
-        f"| **Cost (USD)** | `${c['baseline_usd']:.6f}` | `${c['current_usd']:.6f}` | `{cost_sign}${c['delta_usd']:.6f}` ({_fmt_pct(c['delta_pct'])}) |",
-        f"| **Avg Latency** | `{lat['baseline_ms']:.1f}ms` | `{lat['current_ms']:.1f}ms` | `{lat_sign}{lat['delta_ms']:.1f}ms` ({_fmt_pct(lat['delta_pct'])}) |",
+        f"| **Cost (USD)** | `${c['baseline_usd']:.6f}` | `${c['current_usd']:.6f}` | `{_fmt_usd_delta(c['delta_usd'])}` ({_fmt_pct(c['delta_pct'])}) |",
+        f"| **Avg Latency** | `{lat['baseline_ms']:.1f}ms` | `{lat['current_ms']:.1f}ms` | `{_fmt_ms_delta(lat['delta_ms'])}` ({_fmt_pct(lat['delta_pct'])}) |",
         "",
     ]
 
