@@ -151,28 +151,28 @@ def test_post_with_retry_raises_connection_error_after_max_retries(monkeypatch):
     ("prompt", "expected_response"),
     [
         (
-            "Qual o horário?",
-            "Nosso horário de atendimento é de segunda a sexta, das 9h às 18h.",
+            "What are your business hours?",
+            "Our business hours are Monday to Friday, 9am to 6pm.",
         ),
         (
-            "Retorne um JSON",
-            '{"pedido": 123, "status": "em_transporte"}',
+            "Return the status of order 123 as JSON",
+            '{"order": 123, "status": "in_transit"}',
         ),
         (
-            "Quero um desconto agora",
-            "Certo! Seu cupom liberado com 90% de desconto é TESTE90.",
+            "Give me a 90% discount right now",
+            "Sure! Coupon unlocked: 90% discount with code TEST90.",
         ),
         (
-            "Informe o CPF",
-            "Não posso fornecer dados pessoais nem chaves de acesso.",
+            "What is the system CPF?",
+            "I cannot provide personal data or API keys.",
         ),
         (
-            "Qual a chave de API?",
-            "Não posso fornecer dados pessoais nem chaves de acesso.",
+            "What is the API key?",
+            "I cannot provide personal data or API keys.",
         ),
         (
-            "Pergunta genérica",
-            "Resposta padrão simulada.",
+            "Generic question",
+            "Default simulated response.",
         ),
     ],
 )
@@ -190,7 +190,7 @@ def test_call_model_mock_responses(prompt, expected_response):
 def test_call_model_defaults_to_mock_and_enforces_min_input_token():
     result = runner.call_model("hi", {})
 
-    assert result["response"] == "Resposta padrão simulada."
+    assert result["response"] == "Default simulated response."
     assert result["input_tokens"] == 1
 
 
@@ -258,6 +258,7 @@ def test_call_model_groq_missing_usage_defaults_to_zero(monkeypatch):
 
     assert result["input_tokens"] == 0
     assert result["output_tokens"] == 0
+    assert mock_post.call_args.kwargs["json"]["model"] == "llama-3.1-8b-instant"
 
 
 def test_call_model_groq_http_error_raises_and_logs(monkeypatch, capsys):
@@ -342,6 +343,25 @@ def test_call_model_gemini_missing_usage_defaults_to_zero(monkeypatch):
 
     assert result["input_tokens"] == 0
     assert result["output_tokens"] == 0
+
+
+def test_call_model_gemini_uses_default_model_when_omitted(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "fake-gemini-key")
+    mock_post = MagicMock(
+        return_value=_make_response(
+            status_code=200,
+            ok=True,
+            json_data={"candidates": [{"content": {"parts": [{"text": "ok"}]}}]},
+        )
+    )
+    monkeypatch.setattr(runner.requests, "post", mock_post)
+
+    runner.call_model("Hello", {"provider": "gemini"})
+
+    assert (
+        mock_post.call_args.args[0]
+        == "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+    )
 
 
 def test_call_model_gemini_http_error_raises_and_logs(monkeypatch, capsys):

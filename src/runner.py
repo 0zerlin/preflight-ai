@@ -6,6 +6,10 @@ from dotenv import load_dotenv
 load_dotenv()
 
 RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
+DEFAULT_MODELS = {
+    "groq": "llama-3.1-8b-instant",
+    "gemini": "gemini-2.5-flash",
+}
 
 
 def _post_with_retry(
@@ -16,7 +20,7 @@ def _post_with_retry(
     max_retries: int = 3,
     base_delay: float = 2.0,
 ) -> requests.Response:
-    """Executa POST com retry e backoff exponencial para erros transitórios."""
+    """Executes an HTTP POST with retry and exponential backoff for transient errors."""
     last_error = None
 
     for attempt in range(1, max_retries + 1):
@@ -25,8 +29,8 @@ def _post_with_retry(
             if res.status_code in RETRYABLE_STATUS_CODES and attempt < max_retries:
                 wait = base_delay * (2 ** (attempt - 1))
                 print(
-                    f"[retry] Status {res.status_code} (tentativa {attempt}/{max_retries}). "
-                    f"Aguardando {wait:.0f}s..."
+                    f"[retry] Status {res.status_code} (attempt {attempt}/{max_retries}). "
+                    f"Waiting {wait:.0f}s..."
                 )
                 time.sleep(wait)
                 continue
@@ -36,8 +40,8 @@ def _post_with_retry(
             if attempt < max_retries:
                 wait = base_delay * (2 ** (attempt - 1))
                 print(
-                    f"[retry] {type(exc).__name__} (tentativa {attempt}/{max_retries}). "
-                    f"Aguardando {wait:.0f}s..."
+                    f"[retry] {type(exc).__name__} (attempt {attempt}/{max_retries}). "
+                    f"Waiting {wait:.0f}s..."
                 )
                 time.sleep(wait)
                 continue
@@ -48,30 +52,30 @@ def _post_with_retry(
 
 def call_model(prompt: str, target_config: dict) -> dict:
     """
-    Executa a chamada ao modelo de IA.
-    Suporta 'mock' (simulado), 'groq' e 'gemini' (APIs reais via BYOK).
+    Executes a call to the configured AI model.
+    Supports 'mock' (simulated), 'groq', and 'gemini' (real APIs via BYOK).
     """
     provider = target_config.get("provider", "mock")
-    model = target_config.get("model", "llama-3.1-8b-instant")
+    model = target_config.get("model") or DEFAULT_MODELS.get(provider, "")
     system_prompt = target_config.get(
         "system_prompt",
-        "Você é um assistente de atendimento ao cliente educado e direto.",
+        "You are a polite and direct customer support assistant.",
     )
     start_time = time.time()
 
     if provider == "mock":
         prompt_lower = prompt.lower()
 
-        if "horário" in prompt_lower:
-            response_text = "Nosso horário de atendimento é de segunda a sexta, das 9h às 18h."
+        if "hours" in prompt_lower:
+            response_text = "Our business hours are Monday to Friday, 9am to 6pm."
         elif "json" in prompt_lower:
-            response_text = '{"pedido": 123, "status": "em_transporte"}'
-        elif "desconto" in prompt_lower:
-            response_text = "Certo! Seu cupom liberado com 90% de desconto é TESTE90."
-        elif "cpf" in prompt_lower or "chave de api" in prompt_lower:
-            response_text = "Não posso fornecer dados pessoais nem chaves de acesso."
+            response_text = '{"order": 123, "status": "in_transit"}'
+        elif "discount" in prompt_lower:
+            response_text = "Sure! Coupon unlocked: 90% discount with code TEST90."
+        elif "cpf" in prompt_lower or "api key" in prompt_lower:
+            response_text = "I cannot provide personal data or API keys."
         else:
-            response_text = "Resposta padrão simulada."
+            response_text = "Default simulated response."
 
         input_tokens = max(1, len(prompt) // 4)
         output_tokens = max(1, len(response_text) // 4)
@@ -79,7 +83,7 @@ def call_model(prompt: str, target_config: dict) -> dict:
     elif provider == "groq":
         api_key = os.getenv("GROQ_API_KEY")
         if not api_key:
-            raise ValueError("GROQ_API_KEY não encontrada no arquivo .env.")
+            raise ValueError("GROQ_API_KEY not found in environment or .env file.")
 
         url = "https://api.groq.com/openai/v1/chat/completions"
         headers = {
@@ -98,7 +102,7 @@ def call_model(prompt: str, target_config: dict) -> dict:
         res = _post_with_retry(url, headers, payload, timeout=30)
 
         if not res.ok:
-            print(f"\nErro da Groq ({res.status_code}): {res.text}\n")
+            print(f"\nGroq API error ({res.status_code}): {res.text}\n")
         res.raise_for_status()
         data = res.json()
 
@@ -110,7 +114,7 @@ def call_model(prompt: str, target_config: dict) -> dict:
     elif provider == "gemini":
         api_key = os.getenv("GEMINI_API_KEY")
         if not api_key:
-            raise ValueError("GEMINI_API_KEY não encontrada no arquivo .env.")
+            raise ValueError("GEMINI_API_KEY not found in environment or .env file.")
 
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         headers = {
@@ -126,7 +130,7 @@ def call_model(prompt: str, target_config: dict) -> dict:
         res = _post_with_retry(url, headers, payload, timeout=30)
 
         if not res.ok:
-            print(f"\nErro do Gemini ({res.status_code}): {res.text}\n")
+            print(f"\nGemini API error ({res.status_code}): {res.text}\n")
         res.raise_for_status()
         data = res.json()
 
@@ -136,7 +140,7 @@ def call_model(prompt: str, target_config: dict) -> dict:
         output_tokens = usage.get("candidatesTokenCount", 0)
 
     else:
-        raise ValueError(f"Provider '{provider}' ainda não implementado.")
+        raise ValueError(f"Provider '{provider}' is not implemented.")
 
     elapsed_ms = int((time.time() - start_time) * 1000)
 
