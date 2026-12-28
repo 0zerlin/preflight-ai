@@ -118,3 +118,4 @@ jobs:
           path: |
             reports/*.json
             reports/*.md
+            reports/dashboard.html
