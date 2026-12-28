@@ -11,6 +11,16 @@ def _extract_json_text(text: str) -> str:
     return stripped
 
 
+def _format_snippet(text: str, max_length: int = 160) -> str:
+    """Normalizes whitespace and truncates response text for error output."""
+    normalized = " ".join(text.split())
+    if not normalized:
+        return "<empty>"
+    if len(normalized) <= max_length:
+        return normalized
+    return f"{normalized[:max_length - 3].rstrip()}..."
+
+
 def run_qa_check(test_case: dict, result: dict) -> dict:
     """
     Validates basic QA rules:
@@ -36,6 +46,9 @@ def run_qa_check(test_case: dict, result: dict) -> dict:
             json.loads(candidate)
         except json.JSONDecodeError:
             errors.append("Response is not valid JSON.")
+
+    if errors:
+        errors.append(f"Response snippet: {_format_snippet(response)}")
 
     return {
         "id": test_case["id"],

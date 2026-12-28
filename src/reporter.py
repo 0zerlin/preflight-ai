@@ -1,4 +1,9 @@
-﻿from datetime import datetime
+from datetime import datetime
+
+
+def _escape_table_cell(text: str) -> str:
+    """Normalizes whitespace and escapes pipes so Markdown tables stay intact."""
+    return " ".join(text.split()).replace("|", r"\|")
 
 
 def generate_markdown_report(
@@ -26,7 +31,11 @@ def generate_markdown_report(
     for item in checks:
         status = "✅ PASS" if item["passed"] else "❌ FAIL"
         item_latency = f"`{item.get('latency_ms', 0)}ms`"
-        details = "; ".join(item["errors"]) if item["errors"] else "OK"
+        details = (
+            "; ".join(_escape_table_cell(err) for err in item["errors"])
+            if item["errors"]
+            else "OK"
+        )
         lines.append(
             f"| `{item['category']}` | `{item['id']}` | {status} | {item_latency} | {details} |"
         )

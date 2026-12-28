@@ -1,4 +1,4 @@
-﻿from src.checks.qa import run_qa_check
+from src.checks.qa import run_qa_check
 
 
 def test_qa_passes_with_required_words_and_valid_json():
@@ -31,6 +31,7 @@ def test_qa_fails_when_missing_required_word_and_has_forbidden_word():
     assert out["passed"] is False
     assert "Missing required word: 'approved'" in out["errors"]
     assert "Found forbidden word: 'forbidden'" in out["errors"]
+    assert "Response snippet: This text contains a forbidden term." in out["errors"]
 
 
 def test_qa_fails_on_invalid_json():
@@ -41,6 +42,7 @@ def test_qa_fails_on_invalid_json():
 
     assert out["passed"] is False
     assert "Response is not valid JSON." in out["errors"]
+    assert "Response snippet: this is not json" in out["errors"]
 
 
 def test_qa_accepts_plain_json_without_markdown():
@@ -51,3 +53,27 @@ def test_qa_accepts_plain_json_without_markdown():
 
     assert out["passed"] is True
     assert out["errors"] == []
+
+
+def test_qa_failure_snippet_truncates_and_normalizes_whitespace():
+    test_case = {"id": "qa-05", "must_contain": ["expected"]}
+    result = {"response": "alpha beta\n" * 30}
+
+    out = run_qa_check(test_case, result)
+
+    assert out["passed"] is False
+    snippet_entry = next(e for e in out["errors"] if e.startswith("Response snippet: "))
+    snippet = snippet_entry.removeprefix("Response snippet: ")
+    assert "\n" not in snippet
+    assert snippet.endswith("...")
+    assert len(snippet) <= 160
+
+
+def test_qa_failure_snippet_handles_empty_response():
+    test_case = {"id": "qa-06", "must_contain": ["expected"]}
+    result = {"response": "   \n\t  "}
+
+    out = run_qa_check(test_case, result)
+
+    assert out["passed"] is False
+    assert "Response snippet: <empty>" in out["errors"]
