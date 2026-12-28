@@ -11,6 +11,7 @@ from src.checks.cost import run_cost_check
 from src.checks.latency import run_latency_check
 from src.reporter import generate_markdown_report
 from src.dashboard import generate_dashboard
+from src.diff import compare_latest_reports
 
 
 def main():
@@ -113,6 +114,11 @@ def main():
     md_content = generate_markdown_report(
         config["project"], verdict, results, cost_check, latency_check
     )
+    diff_md = compare_latest_reports("reports")
+    if diff_md:
+        md_content = f"{md_content.rstrip()}\n\n{diff_md}\n"
+        print(f"\n{diff_md}\n")
+
     md_path = Path("reports") / f"report_{timestamp}.md"
     latest_md_path = Path("reports") / "latest_report.md"
     md_path.write_text(md_content, encoding="utf-8")
