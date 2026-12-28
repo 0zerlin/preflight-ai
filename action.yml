@@ -1,0 +1,57 @@
+name: "Preflight-AI Audit"
+description: "Automated QA, security (red teaming/PII), cost (FinOps), and latency audit for AI agents and LLM apps."
+author: "0zerlin"
+
+branding:
+  icon: "check-circle"
+  color: "green"
+
+inputs:
+  config-path:
+    description: "Path to the Preflight-AI config.yaml file in the caller repository."
+    required: false
+    default: "config.yaml"
+  groq-api-key:
+    description: "Groq API key (required if target.provider is 'groq')."
+    required: false
+    default: ""
+  gemini-api-key:
+    description: "Gemini API key (required if target.provider is 'gemini')."
+    required: false
+    default: ""
+  python-version:
+    description: "Python version to use."
+    required: false
+    default: "3.12"
+
+outputs:
+  report-markdown:
+    description: "Path to the generated latest Markdown report."
+    value: "reports/latest_report.md"
+  dashboard-html:
+    description: "Path to the generated interactive HTML dashboard."
+    value: "reports/dashboard.html"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install Preflight-AI dependencies
+      shell: bash
+      run: pip install -r "${{ github.action_path }}/requirements.txt"
+
+    - name: Run Preflight-AI audit
+      shell: bash
+      env:
+        GROQ_API_KEY: ${{ inputs.groq-api-key }}
+        GEMINI_API_KEY: ${{ inputs.gemini-api-key }}
+        PYTHONPATH: ${{ github.action_path }}
+      run: |
+        if [ "${{ inputs.config-path }}" != "config.yaml" ] && [ -f "${{ inputs.config-path }}" ]; then
+          cp "${{ inputs.config-path }}" config.yaml
+        fi
+        python -m src.main
