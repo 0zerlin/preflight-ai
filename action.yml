@@ -49,9 +49,6 @@ runs:
       env:
         GROQ_API_KEY: ${{ inputs.groq-api-key }}
         GEMINI_API_KEY: ${{ inputs.gemini-api-key }}
+        PREFLIGHT_CONFIG_PATH: ${{ inputs.config-path }}
         PYTHONPATH: ${{ github.action_path }}
-      run: |
-        if [ "${{ inputs.config-path }}" != "config.yaml" ] && [ -f "${{ inputs.config-path }}" ]; then
-          cp "${{ inputs.config-path }}" config.yaml
-        fi
-        python -m src.main
+      run: python -m src.main --config "$PREFLIGHT_CONFIG_PATH"

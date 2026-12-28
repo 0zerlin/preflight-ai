@@ -1,4 +1,5 @@
-﻿import sys
+﻿import argparse
+import sys
 import json
 from datetime import datetime
 from pathlib import Path
@@ -14,11 +15,19 @@ from src.dashboard import generate_dashboard
 from src.diff import compare_latest_reports
 
 
-def main():
-    config_path = Path("config.yaml")
-    if not config_path.exists():
-        print("Error: config.yaml not found in the project root.")
-        return
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Preflight-AI audit CLI")
+    parser.add_argument(
+        "--config",
+        default="config.yaml",
+        help="Path to the YAML configuration file (default: config.yaml).",
+    )
+    args = parser.parse_args(argv)
+
+    config_path = Path(args.config)
+    if not config_path.is_file():
+        print(f"Error: config file not found: {config_path}", file=sys.stderr)
+        sys.exit(1)
 
     with open(config_path, "r", encoding="utf-8") as f:
         config = yaml.safe_load(f)
