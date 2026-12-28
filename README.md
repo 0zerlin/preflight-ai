@@ -32,7 +32,7 @@ Additional features:
 PowerShell (Windows):
 
 ```powershell
-git clone [https://github.com/0zerlin/preflight-ai.git](https://github.com/0zerlin/preflight-ai.git)
+git clone https://github.com/0zerlin/preflight-ai.git
 cd preflight-ai
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
@@ -42,7 +42,7 @@ pip install -r requirements.txt
 Bash (Linux / macOS):
 
 ```bash
-git clone [https://github.com/0zerlin/preflight-ai.git](https://github.com/0zerlin/preflight-ai.git)
+git clone https://github.com/0zerlin/preflight-ai.git
 cd preflight-ai
 python3.12 -m venv .venv
 source .venv/bin/activate
