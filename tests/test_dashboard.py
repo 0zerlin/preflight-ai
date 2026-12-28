@@ -296,3 +296,52 @@ def test_generate_dashboard_caps_charts_and_history_at_15_runs(tmp_path):
 
     cost_svg = content.split("<svg", 1)[1].split("</svg>", 1)[0]
     assert cost_svg.index("2026-12-04 00:00:00") < cost_svg.index("2026-12-18 00:00:00")
+
+
+def test_generate_dashboard_handles_null_cost_and_latency_fields(tmp_path):
+    reports_dir = tmp_path / "reports"
+    reports_dir.mkdir()
+    _write_report(
+        reports_dir,
+        "20261227_120000",
+        {
+            "verdict": "PASS",
+            "cost": None,
+            "latency": None,
+        },
+    )
+    _write_report(
+        reports_dir,
+        "20261228_120000",
+        {
+            "verdict": "FAIL",
+            "cost": {"estimated_cost_usd": None, "max_cost_usd": None},
+            "latency": {
+                "avg_latency_ms": None,
+                "max_observed_ms": None,
+                "max_latency_ms": None,
+            },
+            "checks": [
+                {
+                    "category": "qa",
+                    "id": "null_check",
+                    "passed": True,
+                    "latency_ms": None,
+                    "errors": None,
+                }
+            ],
+        },
+    )
+
+    out_file = reports_dir / "dashboard.html"
+    dashboard.generate_dashboard(str(reports_dir), str(out_file))
+    content = out_file.read_text(encoding="utf-8")
+
+    assert '<div class="value">$0.000000</div>' in content
+    assert "Limit: $0.000000" in content
+    assert '<div class="value">-</div>' in content
+    assert "Max: - / Limit: -" in content
+    assert "Nonems" not in content
+    assert "<td><code>$0.000000</code></td>" in content
+    assert "<td><code>-</code></td>" in content
+    assert ">OK</td>" in content
