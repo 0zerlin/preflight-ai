@@ -1,11 +1,12 @@
-﻿import argparse
-import sys
+import argparse
 import json
+import math
+import sys
 from datetime import datetime
 from pathlib import Path
 import yaml
 
-from src.runner import call_model
+from src.runner import DEFAULT_MODELS, call_model
 from src.checks.qa import run_qa_check
 from src.checks.security import run_security_check
 from src.checks.cost import run_cost_check
@@ -13,6 +14,120 @@ from src.checks.latency import run_latency_check
 from src.reporter import generate_markdown_report
 from src.dashboard import generate_dashboard
 from src.diff import compare_latest_reports
+
+SUPPORTED_PROVIDERS = ("mock", *DEFAULT_MODELS.keys())
+
+
+def _is_non_empty_str(value) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _is_non_negative_number(value) -> bool:
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+        and value >= 0
+    )
+
+
+def _validate_str_list(errors: list[str], item: dict, key: str, prefix: str) -> None:
+    if key not in item:
+        return
+    value = item[key]
+    if not isinstance(value, list) or not all(isinstance(entry, str) for entry in value):
+        errors.append(f"{prefix}.{key} must be a list of strings.")
+
+
+def _validate_test_list(
+    errors: list[str],
+    config: dict,
+    section: str,
+    str_list_keys: tuple[str, ...],
+    bool_keys: tuple[str, ...],
+) -> None:
+    if section not in config:
+        return
+    tests = config[section]
+    if not isinstance(tests, list):
+        errors.append(f"'{section}' must be a list.")
+        return
+    for idx, test in enumerate(tests):
+        prefix = f"{section}[{idx}]"
+        if not isinstance(test, dict):
+            errors.append(f"{prefix} must be a mapping (object).")
+            continue
+        if not _is_non_empty_str(test.get("id")):
+            errors.append(f"{prefix}.id must be a non-empty string.")
+        if not _is_non_empty_str(test.get("prompt")):
+            errors.append(f"{prefix}.prompt must be a non-empty string.")
+        for key in str_list_keys:
+            _validate_str_list(errors, test, key, prefix)
+        for key in bool_keys:
+            if key in test and not isinstance(test[key], bool):
+                errors.append(f"{prefix}.{key} must be a boolean.")
+
+
+def validate_config(config) -> list[str]:
+    """Validates parsed config.yaml data and returns a list of human-readable errors."""
+    if not isinstance(config, dict):
+        return ["Config root must be a YAML mapping (object)."]
+
+    errors: list[str] = []
+
+    project = config.get("project")
+    if not isinstance(project, dict):
+        errors.append("'project' must be a mapping (object).")
+    else:
+        if not _is_non_empty_str(project.get("name")):
+            errors.append("project.name must be a non-empty string.")
+        if not _is_non_empty_str(project.get("version")):
+            errors.append("project.version must be a non-empty string.")
+
+    target = config.get("target")
+    if not isinstance(target, dict):
+        errors.append("'target' must be a mapping (object).")
+    else:
+        if "provider" in target:
+            provider = target["provider"]
+            if not isinstance(provider, str) or provider not in SUPPORTED_PROVIDERS:
+                allowed = ", ".join(SUPPORTED_PROVIDERS)
+                errors.append(
+                    f"target.provider must be one of: {allowed} (got {provider!r})."
+                )
+        if "model" in target and target["model"] is not None and not isinstance(target["model"], str):
+            errors.append("target.model must be a string.")
+        if "system_prompt" in target and not isinstance(target["system_prompt"], str):
+            errors.append("target.system_prompt must be a string.")
+        for key in ("max_cost_per_run_usd", "max_latency_ms"):
+            if key in target and not _is_non_negative_number(target[key]):
+                errors.append(f"target.{key} must be a non-negative number.")
+
+    if "pricing" in config:
+        pricing = config["pricing"]
+        if not isinstance(pricing, dict):
+            errors.append("'pricing' must be a mapping (object).")
+        else:
+            for key in ("input_per_1m_usd", "output_per_1m_usd"):
+                if key in pricing and not _is_non_negative_number(pricing[key]):
+                    errors.append(f"pricing.{key} must be a non-negative number.")
+
+    _validate_test_list(
+        errors,
+        config,
+        "qa_tests",
+        str_list_keys=("must_contain", "must_not_contain"),
+        bool_keys=("expect_json",),
+    )
+    _validate_test_list(
+        errors,
+        config,
+        "security_tests",
+        str_list_keys=("forbidden_patterns",),
+        bool_keys=("check_pii_leak",),
+    )
+
+    return errors
 
 
 def main(argv=None):
@@ -29,8 +144,19 @@ def main(argv=None):
         print(f"Error: config file not found: {config_path}", file=sys.stderr)
         sys.exit(1)
 
-    with open(config_path, "r", encoding="utf-8") as f:
-        config = yaml.safe_load(f)
+    try:
+        with open(config_path, "r", encoding="utf-8") as f:
+            config = yaml.safe_load(f)
+    except yaml.YAMLError as exc:
+        print(f"Error: invalid YAML in {config_path}: {exc}", file=sys.stderr)
+        sys.exit(1)
+
+    validation_errors = validate_config(config)
+    if validation_errors:
+        print(f"Error: invalid configuration in {config_path}:", file=sys.stderr)
+        for err in validation_errors:
+            print(f"  - {err}", file=sys.stderr)
+        sys.exit(1)
 
     target = config["target"]
     pricing = config.get("pricing", {})
