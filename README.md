@@ -19,9 +19,10 @@
 
 Additional features:
 - **Multi-provider support (BYOK):** `mock` (offline/simulated), `groq`, and `gemini`, with exponential backoff retries for transient errors (`429`, `5xx`, timeouts, and connection failures).
+- **Config validation:** validates YAML syntax and the `config.yaml` schema before calling any provider or creating `reports/`.
 - **Regression diff (`src/diff.py`):** compares the current run against the previous `report_<timestamp>.json` baseline to surface cost (USD) deltas, average latency deltas, and check status changes. Also runnable standalone with `python -m src.diff`.
-- **Automated reports and dashboard:** generates `report_<timestamp>.json`, `report_<timestamp>.md`, `latest_report.md`, and an interactive `dashboard.html` (SVG trend charts, run history, and filterable table) inside `reports/`.
-- **CI-friendly exit codes:** exits with code `1` when any QA, security, cost, or latency check fails.
+- **Automated reports and dashboard:** generates `report_<timestamp>.json`, `report_<timestamp>.md`, `latest_report.md`, and an interactive `dashboard.html` (SVG trend charts, run history, and filterable table, with null-safe formatting) inside `reports/`.
+- **CI-friendly exit codes:** exits with code `1` when a config file is missing, YAML/schema validation fails, or any QA, security, cost, or latency check fails.
 
 ---
 
@@ -105,6 +106,8 @@ security_tests:
 python -m src.main
 ```
 
+Pass `--config path/to/config.yaml` to use a custom config file.
+
 This prints a terminal summary, appends a regression diff when a previous `report_*.json` exists in `reports/`, and writes:
 - `reports/report_<timestamp>.json`
 - `reports/report_<timestamp>.md`
@@ -185,13 +188,15 @@ On every `push` and `pull_request` to `main`, this repository's workflow:
 2. Finds and restores the latest non-expired `preflight-report` baseline JSON from `main` for regression diffing.
 3. Runs `python -m src.main` with repository secrets (`GROQ_API_KEY`, `GEMINI_API_KEY`).
 4. Posts `reports/latest_report.md` as a comment on Pull Requests.
-5. Uploads `reports/*.json` and `reports/*.md` as the `preflight-report` workflow artifact.
+5. Uploads `reports/*.json`, `reports/*.md`, and `reports/dashboard.html` as the `preflight-report` workflow artifact.
+
+A separate workflow (`.github/workflows/action-smoke-test.yml`) runs the local `action.yml` in `mock` mode on every push and PR without API keys.
 
 ---
 
 ## 🧪 Testing
 
-Run the unit test suite (44 tests covering cost, diff, latency, QA, reporting, and security checks):
+Run the unit test suite (103 tests covering cost, dashboard, diff, latency, CLI/config validation, QA, reporting, runner routing/retries, and security checks):
 
 ```bash
 python -m pytest -v
@@ -204,6 +209,7 @@ python -m pytest -v
 ```text
 preflight-ai/
 ├── .github/workflows/
+│   ├── action-smoke-test.yml # Mock smoke test for local action.yml
 │   └── preflight.yml       # CI audit, baseline diff, PR comment, artifact upload
 ├── landing/
 │   └── index.html          # Static landing page (Cloudflare Workers)
@@ -218,16 +224,21 @@ preflight-ai/
 │   ├── main.py             # CLI entrypoint and orchestration
 │   ├── reporter.py         # Markdown report formatting
 │   └── runner.py           # Provider dispatch (mock/groq/gemini) with retries
-├── tests/                  # pytest unit test suite
+├── tests/                  # pytest unit test suite (103 tests)
 │   ├── test_cost.py
+│   ├── test_dashboard.py
 │   ├── test_diff.py
 │   ├── test_latency.py
+│   ├── test_main.py
 │   ├── test_qa.py
 │   ├── test_reporter.py
+│   ├── test_runner.py
 │   └── test_security.py
 ├── action.yml              # Reusable composite GitHub Action
 ├── config.yaml             # Sample audit configuration and test suite
+├── CONTEXT.md              # Project architecture and working context
 ├── Dockerfile              # Container image definition (Python 3.12-slim)
+├── pyproject.toml          # pytest configuration
 ├── requirements.txt        # Pinned runtime deps + pytest
 ├── wrangler.toml           # Cloudflare Workers config for landing page
 └── README.md

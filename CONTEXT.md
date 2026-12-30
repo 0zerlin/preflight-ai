@@ -4,9 +4,10 @@ Preflight-AI (`0zerlin/preflight-ai`) is an automated QA, security (red teaming/
 
 ## Repository Structure
 
-30 versioned files:
+33 versioned files:
 
 - `.dockerignore`, `.gitignore` — Ignore rules (`.env` and the entire `reports/` directory are excluded from Git)
+- `.github/workflows/action-smoke-test.yml` — Mock-mode smoke test for local `action.yml`
 - `.github/workflows/preflight.yml` — CI workflow (unit tests, baseline restore, audit, PR comment, artifact upload)
 - `action.yml` — Composite GitHub Action (`Preflight-AI Audit`)
 - `config.yaml` — Sample audit configuration (`sample-support-agent`)
@@ -19,17 +20,17 @@ Preflight-AI (`0zerlin/preflight-ai`) is an automated QA, security (red teaming/
 - `landing/index.html` — Static landing page
 - `src/`
   - `__init__.py`
-  - `main.py` — CLI entry point (`--config`, default `config.yaml`; exits `1` on `stderr` if missing or not a file)
-  - `runner.py` — LLM execution layer supporting `mock`, `groq`, and `gemini` with retry and exponential backoff
+  - `main.py` — CLI entry point (`--config`, default `config.yaml`; validates YAML and schema via `validate_config`; exits `1` on `stderr` on config or check failure)
+  - `runner.py` — LLM execution layer supporting `mock`, `groq`, and `gemini` (`DEFAULT_MODELS`) with retry, exponential backoff, and English error messages
   - `reporter.py` — Markdown report generator (`reports/latest_report.md` and timestamped `report_*.md`) with table-cell escaping
   - `diff.py` — Regression diff comparing the current run against a baseline `report_*.json` (cost, latency, status deltas, null-safe formatting)
-  - `dashboard.py` — Interactive HTML dashboard generator (`reports/dashboard.html`)
+  - `dashboard.py` — Interactive HTML dashboard generator (`reports/dashboard.html`) with null-safe formatting
   - `checks/__init__.py`
   - `checks/qa.py` — QA/regression checks (`must_contain`, `must_not_contain`, `expect_json`, sanitized failure snippets)
   - `checks/security.py` — Red-teaming checks (`forbidden_patterns`, PII/secret leak detection for CPF, SSN, email, and common API key prefixes)
   - `checks/cost.py` — Token-based FinOps cost evaluation against `target.max_cost_per_run_usd`
   - `checks/latency.py` — Latency evaluation against `target.max_latency_ms`
-- `tests/` — `test_cost.py`, `test_diff.py`, `test_latency.py`, `test_main.py`, `test_qa.py`, `test_reporter.py`, `test_security.py`
+- `tests/` — `test_cost.py`, `test_dashboard.py`, `test_diff.py`, `test_latency.py`, `test_main.py`, `test_qa.py`, `test_reporter.py`, `test_runner.py`, `test_security.py`
 
 ## Configuration (`config.yaml`)
 
@@ -47,7 +48,7 @@ Preflight-AI (`0zerlin/preflight-ai`) is an automated QA, security (red teaming/
 - **Run tests:** `pytest -v` (direct execution enabled via `pyproject.toml`)
 - **Run audit:**
   - `python -m src.main` (reads `config.yaml`)
-  - `python -m src.main --config path/to/config.yaml` (exits with code `1` if the path does not exist or is not a file)
+  - `python -m src.main --config path/to/config.yaml` (exits with code `1` on `stderr` if missing, not a file, invalid YAML, or invalid schema)
 - **Environment variables:** `GROQ_API_KEY` (when `target.provider` is `groq`), `GEMINI_API_KEY` (when `target.provider` is `gemini`)
 - **Docker:** `python:3.12-slim` image copying `requirements.txt`, `src/`, and `config.yaml`; default command `python -m src.main`
 
@@ -73,24 +74,37 @@ Preflight-AI (`0zerlin/preflight-ai`) is an automated QA, security (red teaming/
 - Comments `reports/latest_report.md` on pull requests (`if: always()`).
 - Uploads the `preflight-report` artifact (`if: always()`) containing `reports/*.json`, `reports/*.md`, and `reports/dashboard.html`.
 
+### `.github/workflows/action-smoke-test.yml`
+- Triggers on `push` and `pull_request` to `main` (`permissions: contents: read`, no API keys).
+- Runs `uses: ./` with a temporary `mock` config and asserts outputs and `verdict == "PASS"`.
+
 ### Landing Page (`wrangler.toml`)
 - Worker name: `preflight-ai`, `compatibility_date = "2026-12-28"`.
 - Serves static assets from `./landing` with `[previews]` enabled for PR preview builds on Cloudflare Workers.
 
 ## Test Suite
 
-48 unit tests across 7 files:
+103 unit tests across 9 files:
 
 - `tests/test_cost.py` (3)
+- `tests/test_dashboard.py` (24)
 - `tests/test_diff.py` (5)
 - `tests/test_latency.py` (3)
-- `tests/test_main.py` (4)
+- `tests/test_main.py` (12)
 - `tests/test_qa.py` (6)
 - `tests/test_reporter.py` (3)
+- `tests/test_runner.py` (23)
 - `tests/test_security.py` (24)
 
 ## Recent Merged PRs (`main`)
 
+- `#34` (`ea5b23d`): `ci: add smoke test workflow for local GitHub Action`
+- `#33` (`364d41d`): `feat: validate config.yaml schema before running audits`
+- `#32` (`9ea1818`): `fix: handle null cost and latency fields in dashboard`
+- `#31` (`f452453`): `fix: align runner messages in English and set default Gemini model`
+- `#30` (`eefe08c`): `test: add unit tests for dashboard generation and charts`
+- `#29` (`509d2b5`): `test: add unit tests for runner provider routing and retries`
+- `#28` (`94b3375`): `docs: populate CONTEXT.md with project architecture and status`
 - `#27` (`3c31559`): `chore: configure pytest pythonpath in pyproject.toml`
 - `#26` (`74c7371`): `ci: include dashboard.html in preflight-report artifact`
 - `#25` (`593e2f6`): `fix: support --config flag and exit 1 on missing config`
@@ -108,4 +122,4 @@ Preflight-AI (`0zerlin/preflight-ai`) is an automated QA, security (red teaming/
 - Use conventional commit prefixes (`feat:`, `fix:`, `ci:`, `docs:`, `test:`, `chore:`).
 - Save config and workflow files in UTF-8 without BOM.
 - Keep `.env` and `reports/` out of version control.
-- Run `pytest` before opening a PR and confirm both CI checks pass (`Preflight-AI Audit/audit` and `Workers Builds: preflight-ai`).
+- Run `pytest` before opening a PR and confirm all three CI checks pass (`Preflight-AI Audit/audit`, `Action Smoke Test/smoke-test`, and `Workers Builds: preflight-ai`).
