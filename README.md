@@ -6,6 +6,8 @@
 
 **PreflightAI** is an automated audit CLI ("preflight checklist") for AI agents and LLM applications. It validates **quality (QA)**, **security (Red Teaming)**, **cost (FinOps)**, and **latency (Performance)** before your code ships to production — locally, via Docker, or inside GitHub Actions Pull Requests.
 
+**Cloud Waitlist:** Want persistent run history and team dashboards across repositories? [Join the PreflightAI Cloud waitlist](https://preflight-ai.analaura-chipweb.workers.dev/).
+
 ---
 
 ## 👀 Preview
