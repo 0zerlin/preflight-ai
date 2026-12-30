@@ -12,9 +12,10 @@ def generate_markdown_report(
     checks: list,
     cost: dict,
     latency: dict | None = None,
+    generated_at: datetime | None = None,
 ) -> str:
     icon = "✅" if verdict == "PASS" else "❌"
-    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    timestamp = (generated_at or datetime.now()).strftime("%Y-%m-%d %H:%M:%S")
 
     lines = [
         f"## {icon} PreflightAI Report — `{verdict}`",

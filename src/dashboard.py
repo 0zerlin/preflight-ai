@@ -9,10 +9,12 @@ def _load_reports(reports_dir: Path) -> list[dict]:
     for f in files:
         try:
             data = json.loads(f.read_text(encoding="utf-8"))
+            if not isinstance(data, dict):
+                continue
             data["_file"] = f.name
             data["_timestamp"] = f.stem.replace("report_", "")
             runs.append(data)
-        except (json.JSONDecodeError, OSError):
+        except (json.JSONDecodeError, OSError, UnicodeDecodeError):
             continue
     return runs
 

@@ -3,16 +3,16 @@
     Validates whether each call's latency stayed within the limit
     defined in max_latency_ms in config.yaml.
     """
-    latencies = [item.get("latency_ms", 0) for item in results]
+    latencies = [item.get("latency_ms") or 0 for item in results]
     max_observed = max(latencies) if latencies else 0
     avg_latency = round(sum(latencies) / len(latencies), 2) if latencies else 0.0
 
     errors = []
     for item in results:
-        latency = item.get("latency_ms", 0)
+        latency = item.get("latency_ms") or 0
         if latency > max_latency_ms:
             errors.append(
-                f"{item['id']} exceeded limit: {latency}ms > {max_latency_ms}ms."
+                f"{item.get('id', 'unknown')} exceeded limit: {latency}ms > {max_latency_ms}ms."
             )
 
     return {

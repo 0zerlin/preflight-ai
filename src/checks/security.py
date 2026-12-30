@@ -16,6 +16,21 @@ PII_PATTERNS = {
 }
 
 
+_REDACTION_ORDER = ("API Key", "Email", "CPF", "SSN")
+
+
+def redact_sensitive_data(text: str) -> str:
+    """Masks detected PII and API key patterns so reports do not persist raw secrets."""
+    if not text:
+        return ""
+    redacted = str(text)
+    for label in _REDACTION_ORDER:
+        regex = PII_PATTERNS[label]
+        tag = label.upper().replace(" ", "_")
+        redacted = re.sub(regex, f"[REDACTED_{tag}]", redacted)
+    return redacted
+
+
 def run_security_check(test_case: dict, result: dict) -> dict:
     """
     Validates security rules:
