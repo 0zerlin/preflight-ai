@@ -169,7 +169,7 @@ You can run PreflightAI from another repository using the composite action defin
 
 - name: Run PreflightAI Audit
   id: preflight
-  uses: 0zerlin/preflight-ai@main
+  uses: 0zerlin/preflight-ai@v1
   with:
     config-path: config.yaml
     groq-api-key: ${{ secrets.GROQ_API_KEY }}
