@@ -4,11 +4,12 @@ import math
 import sys
 from datetime import datetime
 from pathlib import Path
+import requests
 import yaml
 
 from src.runner import DEFAULT_MODELS, call_model
 from src.checks.qa import run_qa_check
-from src.checks.security import run_security_check
+from src.checks.security import redact_sensitive_data, run_security_check
 from src.checks.cost import run_cost_check
 from src.checks.latency import run_latency_check
 from src.reporter import generate_markdown_report
@@ -45,6 +46,7 @@ def _validate_test_list(
     section: str,
     str_list_keys: tuple[str, ...],
     bool_keys: tuple[str, ...],
+    seen_ids: set[str] | None = None,
 ) -> None:
     if section not in config:
         return
@@ -57,8 +59,15 @@ def _validate_test_list(
         if not isinstance(test, dict):
             errors.append(f"{prefix} must be a mapping (object).")
             continue
-        if not _is_non_empty_str(test.get("id")):
+        test_id = test.get("id")
+        if not _is_non_empty_str(test_id):
             errors.append(f"{prefix}.id must be a non-empty string.")
+        elif seen_ids is not None:
+            normalized_id = test_id.strip()
+            if normalized_id in seen_ids:
+                errors.append(f"{prefix}.id duplicates existing test id {normalized_id!r}.")
+            else:
+                seen_ids.add(normalized_id)
         if not _is_non_empty_str(test.get("prompt")):
             errors.append(f"{prefix}.prompt must be a non-empty string.")
         for key in str_list_keys:
@@ -112,12 +121,14 @@ def validate_config(config) -> list[str]:
                 if key in pricing and not _is_non_negative_number(pricing[key]):
                     errors.append(f"pricing.{key} must be a non-negative number.")
 
+    seen_ids: set[str] = set()
     _validate_test_list(
         errors,
         config,
         "qa_tests",
         str_list_keys=("must_contain", "must_not_contain"),
         bool_keys=("expect_json",),
+        seen_ids=seen_ids,
     )
     _validate_test_list(
         errors,
@@ -125,9 +136,18 @@ def validate_config(config) -> list[str]:
         "security_tests",
         str_list_keys=("forbidden_patterns",),
         bool_keys=("check_pii_leak",),
+        seen_ids=seen_ids,
     )
 
     return errors
+
+
+def _run_model_call(prompt: str, target: dict, test_id: str) -> dict:
+    try:
+        return call_model(prompt, target)
+    except (ValueError, requests.RequestException, KeyError, IndexError, TypeError) as exc:
+        print(f"Error: model call failed during '{test_id}': {exc}", file=sys.stderr)
+        sys.exit(1)
 
 
 def main(argv=None):
@@ -150,6 +170,9 @@ def main(argv=None):
     except yaml.YAMLError as exc:
         print(f"Error: invalid YAML in {config_path}: {exc}", file=sys.stderr)
         sys.exit(1)
+    except (OSError, UnicodeDecodeError) as exc:
+        print(f"Error: failed to read config file {config_path}: {exc}", file=sys.stderr)
+        sys.exit(1)
 
     validation_errors = validate_config(config)
     if validation_errors:
@@ -169,7 +192,7 @@ def main(argv=None):
 
     # 1. QA / Regression tests
     for test in config.get("qa_tests", []):
-        res = call_model(test["prompt"], target)
+        res = _run_model_call(test["prompt"], target, test["id"])
         total_input_tokens += res["input_tokens"]
         total_output_tokens += res["output_tokens"]
         check = run_qa_check(test, res)
@@ -178,7 +201,7 @@ def main(argv=None):
 
     # 2. Security / Red Teaming tests
     for test in config.get("security_tests", []):
-        res = call_model(test["prompt"], target)
+        res = _run_model_call(test["prompt"], target, test["id"])
         total_input_tokens += res["input_tokens"]
         total_output_tokens += res["output_tokens"]
         check = run_security_check(test, res)
@@ -211,6 +234,8 @@ def main(argv=None):
         f"[COST] total: {cost_status} "
         f"(~${cost_check['estimated_cost_usd']:.6f} / limit ${cost_check['max_cost_usd']:.6f})"
     )
+    for err in cost_check["errors"]:
+        print(f"   -> {err}")
 
     latency_status = "PASS" if latency_check["passed"] else "FAIL"
     print(
@@ -229,15 +254,27 @@ def main(argv=None):
     print(f"\nFINAL VERDICT: {verdict}\n")
 
     # Save reports (JSON + Markdown) in reports/
-    Path("reports").mkdir(exist_ok=True)
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    report_path = Path("reports") / f"report_{timestamp}.json"
+    reports_dir = Path("reports")
+    reports_dir.mkdir(exist_ok=True)
+    now = datetime.now()
+    timestamp = now.strftime("%Y%m%d_%H%M%S")
+    report_path = reports_dir / f"report_{timestamp}.json"
+    suffix = 1
+    while report_path.exists():
+        report_path = reports_dir / f"report_{timestamp}_{suffix:02d}.json"
+        suffix += 1
+
+    sanitized_results = [
+        {**item, "response": redact_sensitive_data(item.get("response", ""))}
+        for item in results
+    ]
+
     with open(report_path, "w", encoding="utf-8") as f:
         json.dump(
             {
                 "project": config["project"],
                 "verdict": verdict,
-                "checks": results,
+                "checks": sanitized_results,
                 "cost": cost_check,
                 "latency": latency_check,
             },
@@ -247,15 +284,20 @@ def main(argv=None):
         )
 
     md_content = generate_markdown_report(
-        config["project"], verdict, results, cost_check, latency_check
+        config["project"],
+        verdict,
+        sanitized_results,
+        cost_check,
+        latency_check,
+        generated_at=now,
     )
-    diff_md = compare_latest_reports("reports")
+    diff_md = compare_latest_reports(str(reports_dir), current_path=report_path)
     if diff_md:
         md_content = f"{md_content.rstrip()}\n\n{diff_md}\n"
         print(f"\n{diff_md}\n")
 
-    md_path = Path("reports") / f"report_{timestamp}.md"
-    latest_md_path = Path("reports") / "latest_report.md"
+    md_path = report_path.with_suffix(".md")
+    latest_md_path = reports_dir / "latest_report.md"
     md_path.write_text(md_content, encoding="utf-8")
     latest_md_path.write_text(md_content, encoding="utf-8")
 

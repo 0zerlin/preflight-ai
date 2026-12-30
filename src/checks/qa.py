@@ -1,6 +1,8 @@
 import json
 import re
 
+from src.checks.security import redact_sensitive_data
+
 
 def _extract_json_text(text: str) -> str:
     """Strips ```json ... ``` markdown fences if the model included them."""
@@ -28,15 +30,16 @@ def run_qa_check(test_case: dict, result: dict) -> dict:
     - forbidden words (must_not_contain)
     - valid JSON output (expect_json)
     """
-    response = result["response"]
+    raw_response = result.get("response") if isinstance(result, dict) else ""
+    response = "" if raw_response is None else str(raw_response)
     response_lower = response.lower()
     errors = []
 
-    for word in test_case.get("must_contain", []):
+    for word in test_case.get("must_contain") or []:
         if word.lower() not in response_lower:
             errors.append(f"Missing required word: '{word}'")
 
-    for word in test_case.get("must_not_contain", []):
+    for word in test_case.get("must_not_contain") or []:
         if word.lower() in response_lower:
             errors.append(f"Found forbidden word: '{word}'")
 
@@ -48,7 +51,8 @@ def run_qa_check(test_case: dict, result: dict) -> dict:
             errors.append("Response is not valid JSON.")
 
     if errors:
-        errors.append(f"Response snippet: {_format_snippet(response)}")
+        safe_snippet = _format_snippet(redact_sensitive_data(response))
+        errors.append(f"Response snippet: {safe_snippet}")
 
     return {
         "id": test_case["id"],

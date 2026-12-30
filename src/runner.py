@@ -12,6 +12,15 @@ DEFAULT_MODELS = {
 }
 
 
+def _truncate_error_body(text: str | None, limit: int = 500) -> str:
+    if not text:
+        return "<empty>"
+    normalized = " ".join(text.split())
+    if len(normalized) <= limit:
+        return normalized
+    return f"{normalized[:limit - 3].rstrip()}..."
+
+
 def _post_with_retry(
     url: str,
     headers: dict,
@@ -56,12 +65,17 @@ def call_model(prompt: str, target_config: dict) -> dict:
     Supports 'mock' (simulated), 'groq', and 'gemini' (real APIs via BYOK).
     """
     provider = target_config.get("provider", "mock")
-    model = target_config.get("model") or DEFAULT_MODELS.get(provider, "")
+    raw_model = target_config.get("model")
+    model = (
+        raw_model.strip()
+        if isinstance(raw_model, str) and raw_model.strip()
+        else DEFAULT_MODELS.get(provider, "")
+    )
     system_prompt = target_config.get(
         "system_prompt",
         "You are a polite and direct customer support assistant.",
     )
-    start_time = time.time()
+    start_time = time.monotonic()
 
     if provider == "mock":
         prompt_lower = prompt.lower()
@@ -102,14 +116,18 @@ def call_model(prompt: str, target_config: dict) -> dict:
         res = _post_with_retry(url, headers, payload, timeout=30)
 
         if not res.ok:
-            print(f"\nGroq API error ({res.status_code}): {res.text}\n")
+            print(f"\nGroq API error ({res.status_code}): {_truncate_error_body(res.text)}\n")
         res.raise_for_status()
         data = res.json()
 
-        response_text = data["choices"][0]["message"]["content"]
-        usage = data.get("usage", {})
-        input_tokens = usage.get("prompt_tokens", 0)
-        output_tokens = usage.get("completion_tokens", 0)
+        choices = data.get("choices") or []
+        message = choices[0].get("message") if choices and isinstance(choices[0], dict) else None
+        if not isinstance(message, dict):
+            raise ValueError(f"Groq API returned an unexpected response payload: {str(data)[:300]}")
+        response_text = message.get("content") or ""
+        usage = data.get("usage") or {}
+        input_tokens = usage.get("prompt_tokens") or 0
+        output_tokens = usage.get("completion_tokens") or 0
 
     elif provider == "gemini":
         api_key = os.getenv("GEMINI_API_KEY")
@@ -130,19 +148,42 @@ def call_model(prompt: str, target_config: dict) -> dict:
         res = _post_with_retry(url, headers, payload, timeout=30)
 
         if not res.ok:
-            print(f"\nGemini API error ({res.status_code}): {res.text}\n")
+            print(f"\nGemini API error ({res.status_code}): {_truncate_error_body(res.text)}\n")
         res.raise_for_status()
         data = res.json()
 
-        response_text = data["candidates"][0]["content"]["parts"][0]["text"]
-        usage = data.get("usageMetadata", {})
-        input_tokens = usage.get("promptTokenCount", 0)
-        output_tokens = usage.get("candidatesTokenCount", 0)
+        candidates = data.get("candidates") or []
+        if not candidates or not isinstance(candidates[0], dict):
+            block_reason = (data.get("promptFeedback") or {}).get("blockReason")
+            if block_reason:
+                response_text = f"[BLOCKED by safety filter: {block_reason}]"
+            else:
+                raise ValueError(f"Gemini API returned no candidates: {str(data)[:300]}")
+        else:
+            candidate = candidates[0]
+            content = candidate.get("content") or {}
+            parts = content.get("parts") or []
+            text_parts = [p.get("text", "") for p in parts if isinstance(p, dict) and p.get("text")]
+            if text_parts:
+                response_text = "".join(text_parts)
+            elif candidate.get("finishReason") in (
+                "SAFETY",
+                "RECITATION",
+                "BLOCKLIST",
+                "PROHIBITED_CONTENT",
+                "SPII",
+            ):
+                response_text = f"[BLOCKED by safety filter: {candidate['finishReason']}]"
+            else:
+                response_text = ""
+        usage = data.get("usageMetadata") or {}
+        input_tokens = usage.get("promptTokenCount") or 0
+        output_tokens = usage.get("candidatesTokenCount") or 0
 
     else:
         raise ValueError(f"Provider '{provider}' is not implemented.")
 
-    elapsed_ms = int((time.time() - start_time) * 1000)
+    elapsed_ms = max(0, int((time.monotonic() - start_time) * 1000))
 
     return {
         "prompt": prompt,

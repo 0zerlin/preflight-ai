@@ -7,18 +7,30 @@ def load_json_report(path: Path) -> dict:
 
 
 def compute_diff(current: dict, baseline: dict) -> dict:
-    cur_cost = float(current.get("cost", {}).get("estimated_cost_usd", 0.0) or 0.0)
-    base_cost = float(baseline.get("cost", {}).get("estimated_cost_usd", 0.0) or 0.0)
+    cur_cost_obj = current.get("cost") or {}
+    base_cost_obj = baseline.get("cost") or {}
+    cur_cost = float(cur_cost_obj.get("estimated_cost_usd", 0.0) or 0.0)
+    base_cost = float(base_cost_obj.get("estimated_cost_usd", 0.0) or 0.0)
     cost_delta = cur_cost - base_cost
     cost_pct = ((cost_delta / base_cost) * 100.0) if base_cost > 0 else None
 
-    cur_lat = float(current.get("latency", {}).get("avg_latency_ms", 0.0) or 0.0)
-    base_lat = float(baseline.get("latency", {}).get("avg_latency_ms", 0.0) or 0.0)
+    cur_lat_obj = current.get("latency") or {}
+    base_lat_obj = baseline.get("latency") or {}
+    cur_lat = float(cur_lat_obj.get("avg_latency_ms", 0.0) or 0.0)
+    base_lat = float(base_lat_obj.get("avg_latency_ms", 0.0) or 0.0)
     lat_delta = cur_lat - base_lat
     lat_pct = ((lat_delta / base_lat) * 100.0) if base_lat > 0 else None
 
-    cur_checks = {c.get("id"): bool(c.get("passed")) for c in current.get("checks", [])}
-    base_checks = {c.get("id"): bool(c.get("passed")) for c in baseline.get("checks", [])}
+    cur_checks = {
+        str(c["id"]): bool(c.get("passed"))
+        for c in (current.get("checks") or [])
+        if isinstance(c, dict) and c.get("id") is not None
+    }
+    base_checks = {
+        str(c["id"]): bool(c.get("passed"))
+        for c in (baseline.get("checks") or [])
+        if isinstance(c, dict) and c.get("id") is not None
+    }
 
     regressed = sorted(cid for cid, ok in cur_checks.items() if not ok and base_checks.get(cid) is True)
     fixed = sorted(cid for cid, ok in cur_checks.items() if ok and base_checks.get(cid) is False)
@@ -93,14 +105,44 @@ def format_diff_markdown(diff: dict, baseline_name: str = "previous run") -> str
     return "\n".join(lines)
 
 
-def compare_latest_reports(reports_dir: str = "reports") -> str | None:
-    files = sorted(Path(reports_dir).glob("report_*.json"), reverse=True)
-    if len(files) < 2:
+def _safe_load_report(path: Path) -> dict | None:
+    try:
+        data = load_json_report(path)
+    except (json.JSONDecodeError, OSError, UnicodeDecodeError):
         return None
-    current = load_json_report(files[0])
-    baseline = load_json_report(files[1])
-    diff = compute_diff(current, baseline)
-    return format_diff_markdown(diff, baseline_name=files[1].name)
+    return data if isinstance(data, dict) else None
+
+
+def compare_latest_reports(
+    reports_dir: str = "reports",
+    current_path: str | Path | None = None,
+) -> str | None:
+    files = sorted(Path(reports_dir).glob("report_*.json"), reverse=True)
+    if current_path is not None:
+        cur_file = Path(current_path).resolve()
+        current = _safe_load_report(cur_file)
+        if current is None:
+            return None
+        for candidate in files:
+            if candidate.resolve() == cur_file:
+                continue
+            baseline = _safe_load_report(candidate)
+            if baseline is not None:
+                diff = compute_diff(current, baseline)
+                return format_diff_markdown(diff, baseline_name=candidate.name)
+        return None
+
+    loaded: list[tuple[Path, dict]] = []
+    for candidate in files:
+        data = _safe_load_report(candidate)
+        if data is not None:
+            loaded.append((candidate, data))
+            if len(loaded) == 2:
+                break
+    if len(loaded) < 2:
+        return None
+    diff = compute_diff(loaded[0][1], loaded[1][1])
+    return format_diff_markdown(diff, baseline_name=loaded[1][0].name)
 
 
 if __name__ == "__main__":
