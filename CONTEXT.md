@@ -1,6 +1,6 @@
-# Preflight-AI — Project Context
+# PreflightAI — Project Context
 
-Preflight-AI (`0zerlin/preflight-ai`) is an automated QA, security (red teaming/PII), cost (FinOps), and latency auditing tool for AI agents and LLM applications, runnable locally via CLI, in Docker, or as a composite GitHub Action.
+PreflightAI (`0zerlin/preflight-ai`) is an automated QA, security (red teaming/PII), cost (FinOps), and latency auditing tool for AI agents and LLM applications, runnable locally via CLI, in Docker, or as a composite GitHub Action.
 
 ## Repository Structure
 
@@ -9,7 +9,7 @@ Preflight-AI (`0zerlin/preflight-ai`) is an automated QA, security (red teaming/
 - `.dockerignore`, `.gitignore` — Ignore rules (`.env` and the entire `reports/` directory are excluded from Git)
 - `.github/workflows/action-smoke-test.yml` — Mock-mode smoke test for local `action.yml`
 - `.github/workflows/preflight.yml` — CI workflow (unit tests, baseline restore, audit, PR comment, artifact upload)
-- `action.yml` — Composite GitHub Action (`Preflight-AI Audit`)
+- `action.yml` — Composite GitHub Action (`PreflightAI Audit`)
 - `config.yaml` — Sample audit configuration (`sample-support-agent`)
 - `CONTEXT.md` — Project architecture and working context (this file)
 - `Dockerfile` — Container image based on `python:3.12-slim`
@@ -122,4 +122,4 @@ Preflight-AI (`0zerlin/preflight-ai`) is an automated QA, security (red teaming/
 - Use conventional commit prefixes (`feat:`, `fix:`, `ci:`, `docs:`, `test:`, `chore:`).
 - Save config and workflow files in UTF-8 without BOM.
 - Keep `.env` and `reports/` out of version control.
-- Run `pytest` before opening a PR and confirm all three CI checks pass (`Preflight-AI Audit/audit`, `Action Smoke Test/smoke-test`, and `Workers Builds: preflight-ai`).
+- Run `pytest` before opening a PR and confirm all three CI checks pass (`PreflightAI Audit/audit`, `Action Smoke Test/smoke-test`, and `Workers Builds: preflight-ai`).

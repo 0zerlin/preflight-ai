@@ -1,4 +1,4 @@
-name: "Preflight-AI Audit"
+name: "PreflightAI Audit"
 description: "Automated QA, security (red teaming/PII), cost (FinOps), and latency audit for AI agents and LLM apps."
 author: "0zerlin"
 
@@ -8,7 +8,7 @@ branding:
 
 inputs:
   config-path:
-    description: "Path to the Preflight-AI config.yaml file in the caller repository."
+    description: "Path to the PreflightAI config.yaml file in the caller repository."
     required: false
     default: "config.yaml"
   groq-api-key:
@@ -40,11 +40,11 @@ runs:
       with:
         python-version: ${{ inputs.python-version }}
 
-    - name: Install Preflight-AI dependencies
+    - name: Install PreflightAI dependencies
       shell: bash
       run: pip install -r "${{ github.action_path }}/requirements.txt"
 
-    - name: Run Preflight-AI audit
+    - name: Run PreflightAI audit
       shell: bash
       env:
         GROQ_API_KEY: ${{ inputs.groq-api-key }}

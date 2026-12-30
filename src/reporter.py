@@ -17,7 +17,7 @@ def generate_markdown_report(
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     lines = [
-        f"## {icon} Preflight-AI Report — `{verdict}`",
+        f"## {icon} PreflightAI Report — `{verdict}`",
         "",
         f"**Project:** {project['name']} (`{project['version']}`)  ",
         f"**Generated at:** {timestamp}",

@@ -28,7 +28,7 @@ def test_generate_markdown_report_pass_without_latency():
 
     report = generate_markdown_report(project, "PASS", checks, cost)
 
-    assert "## ✅ Preflight-AI Report — `PASS`" in report
+    assert "## ✅ PreflightAI Report — `PASS`" in report
     assert "**Project:** Preflight Demo (`1.0.0`)" in report
     assert "| `QA` | `qa-01` | ✅ PASS | `120ms` | OK |" in report
     assert "### Cost (FinOps)" in report
@@ -70,7 +70,7 @@ def test_generate_markdown_report_fail_escapes_table_and_includes_latency_and_wa
 
     report = generate_markdown_report(project, "FAIL", checks, cost, latency)
 
-    assert "## ❌ Preflight-AI Report — `FAIL`" in report
+    assert "## ❌ PreflightAI Report — `FAIL`" in report
     assert (
         r"| `QA` | `qa-02` | ❌ FAIL | `6200ms` | Missing required word: 'ok'; Response snippet: col1 \| col2 line2 |"
         in report
