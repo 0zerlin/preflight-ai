@@ -31,6 +31,7 @@
 
 Additional features:
 - **Multi-provider support (BYOK):** `mock` (offline/simulated), `groq`, `gemini`, `openai_compatible` (OpenAI, OpenRouter, DeepSeek, Ollama, vLLM, etc.), and generic `http` (any chatbot/agent/RAG endpoint), with exponential backoff retries for transient errors (`429`, `5xx`, timeouts, and connection failures).
+- **Interactive setup (`init`):** run `python -m src.main init` (supports `--output` and `--force`) to generate a valid starter `config.yaml` for any supported provider.
 - **Config validation:** validates YAML syntax and the `config.yaml` schema before calling any provider or creating `reports/`.
 - **Regression diff (`src/diff.py`):** compares the current run against the previous `report_<timestamp>.json` baseline to surface cost (USD) deltas, average latency deltas, and check status changes. Also runnable standalone with `python -m src.diff`.
 - **Automated reports and dashboard:** generates `report_<timestamp>.json`, `report_<timestamp>.md`, `latest_report.md`, and an interactive `dashboard.html` (SVG trend charts, run history, and filterable table, with null-safe formatting) inside `reports/`.
@@ -72,6 +73,8 @@ GEMINI_API_KEY=<your-gemini-api-key>
 ```
 
 ### 3. Review `config.yaml`
+
+You can generate a starter file interactively with `python -m src.main init` (use `--output path/to/config.yaml` to change the destination or `--force` to overwrite an existing file).
 
 ```yaml
 project:
@@ -266,12 +269,14 @@ preflight-ai/
 │   ├── dashboard.py        # Interactive HTML dashboard generator
 │   ├── diff.py             # Baseline vs. current regression diff
 │   ├── main.py             # CLI entrypoint and orchestration
+│   ├── init_cmd.py         # Interactive starter config.yaml generator
 │   ├── reporter.py         # Markdown report formatting
 │   └── runner.py           # Provider dispatch (mock/groq/gemini/openai_compatible/http) with retries
-├── tests/                  # pytest unit test suite (114 tests)
+├── tests/                  # pytest unit test suite (121 tests)
 │   ├── test_cost.py
 │   ├── test_dashboard.py
 │   ├── test_diff.py
+│   ├── test_init_cmd.py
 │   ├── test_latency.py
 │   ├── test_main.py
 │   ├── test_qa.py
