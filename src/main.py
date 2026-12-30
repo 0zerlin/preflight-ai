@@ -131,7 +131,7 @@ def validate_config(config) -> list[str]:
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Preflight-AI audit CLI")
+    parser = argparse.ArgumentParser(description="PreflightAI audit CLI")
     parser.add_argument(
         "--config",
         default="config.yaml",
@@ -164,7 +164,7 @@ def main(argv=None):
     total_input_tokens = 0
     total_output_tokens = 0
 
-    print("\n=== PREFLIGHT-AI: Starting audit ===")
+    print("\n=== PREFLIGHTAI: Starting audit ===")
     print(f"Project: {config['project']['name']} ({config['project']['version']})\n")
 
     # 1. QA / Regression tests

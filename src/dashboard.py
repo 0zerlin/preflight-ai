@@ -92,7 +92,7 @@ def generate_dashboard(reports_dir: str = "reports", output_file: str = "reports
     if not runs:
         out_path.write_text(
             "<!doctype html><html><body style='background:#0b1020;color:#e5e7eb;font-family:sans-serif;padding:40px;'>"
-            "<h1>Preflight-AI Dashboard</h1><p>No JSON reports found in reports/.</p></body></html>",
+            "<h1>PreflightAI Dashboard</h1><p>No JSON reports found in reports/.</p></body></html>",
             encoding="utf-8",
         )
         return out_path
@@ -171,7 +171,7 @@ def generate_dashboard(reports_dir: str = "reports", output_file: str = "reports
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Preflight-AI — Cockpit</title>
+  <title>PreflightAI — Cockpit</title>
   <style>
     :root {{
       --bg: #0b1020;
@@ -347,7 +347,7 @@ def generate_dashboard(reports_dir: str = "reports", output_file: str = "reports
   <div class="wrap">
     <header>
       <div>
-        <h1>✈️ Preflight-AI — Cockpit</h1>
+        <h1>✈️ PreflightAI — Cockpit</h1>
         <div class="sub">
           Project: <strong>{html.escape(str(project.get('name', '-')))}</strong>
           ({html.escape(str(project.get('version', '-')))}) · Latest run: <code>{html.escape(_format_ts(latest['_timestamp']))}</code>

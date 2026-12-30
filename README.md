@@ -1,10 +1,10 @@
-# ✈️ Preflight-AI
+# ✈️ PreflightAI
 
-![Preflight-AI Audit](https://github.com/0zerlin/preflight-ai/actions/workflows/preflight.yml/badge.svg)
+![PreflightAI Audit](https://github.com/0zerlin/preflight-ai/actions/workflows/preflight.yml/badge.svg)
 ![Python](https://img.shields.io/badge/python-3.12-blue.svg)
 ![Docker](https://img.shields.io/badge/docker-ready-2496ED.svg)
 
-**Preflight-AI** is an automated audit CLI ("preflight checklist") for AI agents and LLM applications. It validates **quality (QA)**, **security (Red Teaming)**, **cost (FinOps)**, and **latency (Performance)** before your code ships to production — locally, via Docker, or inside GitHub Actions Pull Requests.
+**PreflightAI** is an automated audit CLI ("preflight checklist") for AI agents and LLM applications. It validates **quality (QA)**, **security (Red Teaming)**, **cost (FinOps)**, and **latency (Performance)** before your code ships to production — locally, via Docker, or inside GitHub Actions Pull Requests.
 
 ---
 
@@ -150,12 +150,12 @@ To run against a different `config.yaml` without rebuilding, mount it over `/app
 
 ## ⚙️ GitHub Action
 
-You can run Preflight-AI from another repository using the composite action defined in `action.yml`:
+You can run PreflightAI from another repository using the composite action defined in `action.yml`:
 
 ```yaml
 - uses: actions/checkout@v4
 
-- name: Run Preflight-AI Audit
+- name: Run PreflightAI Audit
   id: preflight
   uses: 0zerlin/preflight-ai@main
   with:
