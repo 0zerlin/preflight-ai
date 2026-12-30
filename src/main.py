@@ -173,6 +173,11 @@ def _run_model_call(prompt: str, target: dict, test_id: str) -> dict:
 
 
 def main(argv=None):
+    args_list = list(sys.argv[1:] if argv is None else argv)
+    if args_list and args_list[0] == "init":
+        from src.init_cmd import run_init
+        sys.exit(run_init(args_list[1:]))
+
     parser = argparse.ArgumentParser(description="PreflightAI audit CLI")
     parser.add_argument(
         "--config",
