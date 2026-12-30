@@ -385,3 +385,158 @@ def test_call_model_gemini_http_error_raises_and_logs(monkeypatch, capsys):
 def test_call_model_unsupported_provider_raises():
     with pytest.raises(ValueError, match="openai"):
         runner.call_model("Hello", {"provider": "openai"})
+
+
+def test_call_model_openai_compatible_success(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test-123")
+    captured = {}
+
+    class DummyResponse:
+        ok = True
+        status_code = 200
+        text = "{}"
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {
+                "choices": [{"message": {"content": "Hello from OpenAI-compatible."}}],
+                "usage": {"prompt_tokens": 12, "completion_tokens": 6},
+            }
+
+    def fake_post(url, headers, payload, timeout=30):
+        captured["url"] = url
+        captured["headers"] = headers
+        captured["payload"] = payload
+        captured["timeout"] = timeout
+        return DummyResponse()
+
+    monkeypatch.setattr(runner, "_post_with_retry", fake_post)
+    result = runner.call_model(
+        "Hi",
+        {
+            "provider": "openai_compatible",
+            "base_url": "https://api.example.com/v1/",
+            "model": "gpt-4o-mini",
+            "timeout": 15,
+            "temperature": 0.0,
+        },
+    )
+
+    assert captured["url"] == "https://api.example.com/v1/chat/completions"
+    assert captured["headers"]["Authorization"] == "Bearer sk-test-123"
+    assert captured["payload"]["model"] == "gpt-4o-mini"
+    assert captured["payload"]["temperature"] == 0.0
+    assert captured["timeout"] == 15
+    assert result["response"] == "Hello from OpenAI-compatible."
+    assert result["input_tokens"] == 12
+    assert result["output_tokens"] == 6
+
+
+def test_call_model_openai_compatible_localhost_allows_no_key(monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+
+    class DummyResponse:
+        ok = True
+        status_code = 200
+        text = "{}"
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {
+                "choices": [{"message": {"content": "Local model reply"}}],
+                "usage": {"prompt_tokens": 4, "completion_tokens": 3},
+            }
+
+    monkeypatch.setattr(runner, "_post_with_retry", lambda *a, **kw: DummyResponse())
+    result = runner.call_model(
+        "Ping",
+        {
+            "provider": "openai_compatible",
+            "base_url": "http://localhost:11434/v1",
+            "model": "llama3",
+        },
+    )
+    assert result["response"] == "Local model reply"
+
+
+def test_call_model_openai_compatible_requires_model(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test-123")
+    with pytest.raises(ValueError, match="target.model is required"):
+        runner.call_model("Hi", {"provider": "openai_compatible"})
+
+
+def test_call_model_http_json_extraction_and_env_headers(monkeypatch):
+    monkeypatch.setenv("MY_AGENT_TOKEN", "secret-token")
+    captured = {}
+
+    class DummyResponse:
+        ok = True
+        status_code = 200
+        text = ""
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {
+                "data": {"reply": "Order 123 is shipped."},
+                "meta": {"in_tok": 10, "out_tok": 5},
+            }
+
+    def fake_request(method, url, headers, payload=None, timeout=30):
+        captured["method"] = method
+        captured["url"] = url
+        captured["headers"] = headers
+        captured["payload"] = payload
+        captured["timeout"] = timeout
+        return DummyResponse()
+
+    monkeypatch.setattr(runner, "_request_with_retry", fake_request)
+    result = runner.call_model(
+        "Where is order 123?",
+        {
+            "provider": "http",
+            "url": "https://agent.example.com/chat",
+            "headers": {"Authorization": "Bearer ${MY_AGENT_TOKEN}"},
+            "body_template": {"message": "{{prompt}}", "system": "{{system_prompt}}"},
+            "response_path": "data.reply",
+            "input_tokens_path": "meta.in_tok",
+            "output_tokens_path": "meta.out_tok",
+            "system_prompt": "Be concise.",
+            "timeout": 20,
+        },
+    )
+
+    assert captured["method"] == "POST"
+    assert captured["url"] == "https://agent.example.com/chat"
+    assert captured["headers"]["Authorization"] == "Bearer secret-token"
+    assert captured["payload"] == {"message": "Where is order 123?", "system": "Be concise."}
+    assert captured["timeout"] == 20
+    assert result["response"] == "Order 123 is shipped."
+    assert result["input_tokens"] == 10
+    assert result["output_tokens"] == 5
+
+
+def test_call_model_http_plain_text_response(monkeypatch):
+    class DummyResponse:
+        ok = True
+        status_code = 200
+        text = "Plain text answer"
+
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(runner, "_request_with_retry", lambda *a, **kw: DummyResponse())
+    result = runner.call_model("Hello", {"provider": "http", "url": "https://agent.example.com/raw"})
+    assert result["response"] == "Plain text answer"
+    assert result["input_tokens"] >= 1
+    assert result["output_tokens"] >= 1
+
+
+def test_call_model_http_requires_url():
+    with pytest.raises(ValueError, match="target.url is required"):
+        runner.call_model("Hello", {"provider": "http"})
