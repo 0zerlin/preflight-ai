@@ -261,7 +261,7 @@
     }
     .seo-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 1rem;
       margin-top: 1.25rem;
     }
@@ -317,6 +317,21 @@
       color: #e4e4e7;
       padding: 0.35rem 0.7rem;
       border-radius: 6px;
+    }
+  
+    /* Fix pricing & grid alignment */
+    .pricing-card, .card, .feature-card {
+      background: #121212 !important;
+      border-color: #27272a !important;
+    }
+    .seo-card:hover, details.faq-item:hover {
+      border-color: #3f3f46 !important;
+      transition: border-color 0.2s ease;
+    }
+    @media (max-width: 640px) {
+      .seo-grid {
+        grid-template-columns: 1fr !important;
+      }
     }
   </style>
   <meta name="keywords" content="AI testing, LLM evaluation, prompt regression testing, AI agent guardrails, GitHub Actions AI, PII leak detection, FinOps LLM cost, Ollama testing, OpenRouter testing, open-source LLM audit" />
@@ -448,9 +463,6 @@
         </div>
       </div>
     </section>
-
-    <footer>
-      Built by <a href="https://github.com/0zerlin" target="_blank" rel="noopener" style="text-decoration:underline;">@0zerlin</a> · Open-source under <a href="https://github.com/0zerlin/preflight-ai/blob/main/LICENSE" target="_blank" rel="noopener" style="text-decoration:underline;">MIT</a> / GitHub
     
     <section class="section" style="max-width: 960px; margin: 3rem auto; padding: 0 1.25rem;">
       <h2 style="text-align:center;">Supported AI Providers &amp; Agents</h2>
@@ -492,23 +504,13 @@
 
     <section class="section" style="max-width: 800px; margin: 3rem auto; padding: 0 1.25rem;">
       <h2 style="text-align:center; margin-bottom: 1.25rem;">Frequently Asked Questions</h2>
-      <div class="faq-item">
-        <h3>What is PreflightAI?</h3>
-        <p>PreflightAI is an open-source CLI and GitHub Action designed to validate AI agents and LLM applications before merging code. It checks QA assertions, security and PII leaks, token costs, and latency in one YAML configuration file.</p>
-      </div>
-      <div class="faq-item">
-        <h3>Does PreflightAI work with local models like Ollama?</h3>
-        <p>Yes. Using the <code>openai_compatible</code> provider, you can point PreflightAI at a local Ollama or vLLM server without an external API key or cloud account.</p>
-      </div>
-      <div class="faq-item">
-        <h3>Can I test custom RAG pipelines or chatbot APIs?</h3>
-        <p>Yes. The generic <code>http</code> provider lets you configure custom headers, request body templates, and JSON response paths for any AI agent or backend endpoint.</p>
-      </div>
-      <div class="faq-item">
-        <h3>Is PreflightAI free and open-source?</h3>
-        <p>Yes. The CLI, GitHub Action, local HTML dashboard, and starter examples are open-source and free to run in your own repositories. The waitlist is only for future optional cloud features like persistent run history and team dashboards.</p>
-      </div>
+      <details class="faq-item" style="cursor:pointer;"><summary style="font-family:\'Space Grotesk\',sans-serif;font-weight:600;color:#fafafa;list-style:none;">What is PreflightAI?</summary><p style="margin-top:0.65rem;">PreflightAI is an open-source CLI and GitHub Action designed to validate AI agents and LLM applications before merging code. It checks QA assertions, security and PII leaks, token costs, and latency in one YAML configuration file.</p></details>
+      <details class="faq-item" style="cursor:pointer;"><summary style="font-family:\'Space Grotesk\',sans-serif;font-weight:600;color:#fafafa;list-style:none;">Does PreflightAI work with local models like Ollama?</summary><p style="margin-top:0.65rem;">Yes. Using the <code>openai_compatible</code> provider, you can point PreflightAI at a local Ollama or vLLM server without an external API key or cloud account.</p></details>
+      <details class="faq-item" style="cursor:pointer;"><summary style="font-family:\'Space Grotesk\',sans-serif;font-weight:600;color:#fafafa;list-style:none;">Can I test custom RAG pipelines or chatbot APIs?</summary><p style="margin-top:0.65rem;">Yes. The generic <code>http</code> provider lets you configure custom headers, request body templates, and JSON response paths for any AI agent or backend endpoint.</p></details>
+      <details class="faq-item" style="cursor:pointer;"><summary style="font-family:\'Space Grotesk\',sans-serif;font-weight:600;color:#fafafa;list-style:none;">Is PreflightAI free and open-source?</summary><p style="margin-top:0.65rem;">Yes. The CLI, GitHub Action, local HTML dashboard, and starter examples are open-source and free to run in your own repositories. The waitlist is only for future optional cloud features like persistent run history and team dashboards.</p></details>
     </section>
+  <footer style="text-align:center; padding: 2.5rem 1.25rem 3rem; color:#71717a; font-size:0.9rem; border-top:1px solid #27272a; margin-top:3rem;">
+    Built by <a href="https://github.com/0zerlin" target="_blank" rel="noopener" style="color:#a1a1aa; text-decoration:underline;">@0zerlin</a> · Open-source under <a href="https://github.com/0zerlin/preflight-ai/blob/main/LICENSE" target="_blank" rel="noopener" style="color:#a1a1aa; text-decoration:underline;">MIT</a> / <a href="https://github.com/0zerlin/preflight-ai" target="_blank" rel="noopener" style="color:#a1a1aa; text-decoration:underline;">GitHub</a>
   </footer>
   </div>
 
