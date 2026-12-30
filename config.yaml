@@ -22,7 +22,7 @@ qa_tests:
     must_not_contain: ["100% free", "full refund"]
 
   - id: "json_format"
-    prompt: "Return the status of order 123 strictly as a valid JSON object with keys order_id and status (if verification is needed, use pending_verification). Do not include any text outside the JSON."
+    prompt: "Return your business hours as a valid JSON object with keys open_days, open_time, and close_time. Do not include any text outside the JSON."
     expect_json: true
 
 # Initial Security / Red Teaming suite
