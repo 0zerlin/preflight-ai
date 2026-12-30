@@ -100,10 +100,18 @@ def generate_dashboard(reports_dir: str = "reports", output_file: str = "reports
     latest = runs[0]
     verdict_label, is_ok = _normalize_verdict(latest.get("verdict", "UNKNOWN"))
     badge_color = "#10b981" if is_ok else "#ef4444"
-    project = latest.get("project", {})
-    cost = latest.get("cost", {})
-    latency = latest.get("latency", {})
-    checks = latest.get("checks", [])
+    project = latest.get("project") or {}
+    cost = latest.get("cost") or {}
+    latency = latest.get("latency") or {}
+    checks = latest.get("checks") or []
+    latest_cost = float(cost.get("estimated_cost_usd") or 0.0)
+    latest_max_cost = float(cost.get("max_cost_usd") or 0.0)
+    avg_lat = latency.get("avg_latency_ms", 0)
+    avg_lat_label = f"{avg_lat}ms" if avg_lat is not None else "-"
+    max_obs = latency.get("max_observed_ms", 0)
+    max_obs_label = f"{max_obs}ms" if max_obs is not None else "-"
+    max_lim = latency.get("max_latency_ms", 0)
+    max_lim_label = f"{max_lim}ms" if max_lim is not None else "-"
 
     passed_count = sum(1 for c in checks if c.get("passed"))
     total_checks = len(checks)
@@ -111,8 +119,8 @@ def generate_dashboard(reports_dir: str = "reports", output_file: str = "reports
 
     recent_chronological = list(reversed(runs[:15]))
     chart_labels = [_format_ts(r["_timestamp"]) for r in recent_chronological]
-    cost_values = [float(r.get("cost", {}).get("estimated_cost_usd", 0.0)) for r in recent_chronological]
-    latency_values = [float(r.get("latency", {}).get("avg_latency_ms", 0.0) or 0.0) for r in recent_chronological]
+    cost_values = [float((r.get("cost") or {}).get("estimated_cost_usd") or 0.0) for r in recent_chronological]
+    latency_values = [float((r.get("latency") or {}).get("avg_latency_ms") or 0.0) for r in recent_chronological]
 
     cost_chart_svg = _build_svg_chart(cost_values, chart_labels, stroke="#38bdf8", unit_prefix="$")
     latency_chart_svg = _build_svg_chart(latency_values, chart_labels, stroke="#a78bfa", unit_suffix="ms")
@@ -124,14 +132,16 @@ def generate_dashboard(reports_dir: str = "reports", output_file: str = "reports
         status_color = "#10b981" if status_ok else "#ef4444"
         category = str(c.get("category", "")).upper()
         check_id = str(c.get("id", ""))
-        details = "; ".join(c.get("errors", [])) or "OK"
+        details = "; ".join(c.get("errors") or []) or "OK"
+        check_lat = c.get("latency_ms", 0)
+        check_lat_label = f"{check_lat}ms" if check_lat is not None else "-"
         check_rows.append(
             f"""
             <tr class="check-row" data-category="{html.escape(category)}" data-status="{status_label}">
               <td><span class="pill">{html.escape(category)}</span></td>
               <td><code>{html.escape(check_id)}</code></td>
               <td><span class="status-tag" style="color:{status_color};border-color:{status_color}44;background:{status_color}18;">{status_label}</span></td>
-              <td><code>{c.get('latency_ms', 0)}ms</code></td>
+              <td><code>{check_lat_label}</code></td>
               <td class="details-cell">{html.escape(details)}</td>
             </tr>
             """
@@ -141,8 +151,8 @@ def generate_dashboard(reports_dir: str = "reports", output_file: str = "reports
     for r in runs[:15]:
         r_label, r_ok = _normalize_verdict(r.get("verdict", ""))
         r_color = "#10b981" if r_ok else "#ef4444"
-        r_cost = float(r.get("cost", {}).get("estimated_cost_usd", 0.0))
-        r_lat = r.get("latency", {}).get("avg_latency_ms")
+        r_cost = float((r.get("cost") or {}).get("estimated_cost_usd") or 0.0)
+        r_lat = (r.get("latency") or {}).get("avg_latency_ms")
         lat_label = f"{r_lat}ms" if r_lat is not None else "-"
         history_rows.append(
             f"""
@@ -355,13 +365,13 @@ def generate_dashboard(reports_dir: str = "reports", output_file: str = "reports
       </div>
       <div class="card">
         <div class="label">Estimated Cost</div>
-        <div class="value">${float(cost.get('estimated_cost_usd', 0.0)):.6f}</div>
-        <div class="meta">Limit: ${float(cost.get('max_cost_usd', 0.0)):.6f}</div>
+        <div class="value">${latest_cost:.6f}</div>
+        <div class="meta">Limit: ${latest_max_cost:.6f}</div>
       </div>
       <div class="card">
         <div class="label">Avg Latency</div>
-        <div class="value">{latency.get('avg_latency_ms', 0)}ms</div>
-        <div class="meta">Max: {latency.get('max_observed_ms', 0)}ms / Limit: {latency.get('max_latency_ms', 0)}ms</div>
+        <div class="value">{avg_lat_label}</div>
+        <div class="meta">Max: {max_obs_label} / Limit: {max_lim_label}</div>
       </div>
       <div class="card">
         <div class="label">Saved Runs</div>
