@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>PreflightAI — PR-first Guardrails for AI Agents</title>
-  <meta name="description" content="Automated QA, security (red teaming/PII), cost (FinOps), and latency audits for AI agents and LLM apps — right inside GitHub Actions." />
+  <title>PreflightAI: Open-Source AI Agent &amp; LLM Testing in GitHub Actions</title>
+  <meta name="description" content="Open-source CLI and GitHub Action for automated LLM regression testing, prompt QA, PII/API key leak detection, FinOps cost caps, and latency checks on every Pull Request." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://preflight-ai.analaura-chipweb.workers.dev/" />
-  <meta property="og:title" content="PreflightAI — PR-first Guardrails for AI Agents" />
-  <meta property="og:description" content="Automated QA, security (red teaming/PII), cost (FinOps), and latency audits for AI agents and LLM apps — right inside GitHub Actions." />
+  <meta property="og:title" content="PreflightAI: Open-Source AI Agent &amp; LLM Testing in GitHub Actions" />
+  <meta property="og:description" content="Open-source CLI and GitHub Action for automated LLM regression testing, prompt QA, PII/API key leak detection, FinOps cost caps, and latency checks on every Pull Request." />
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="PreflightAI — PR-first Guardrails for AI Agents" />
-  <meta name="twitter:description" content="Automated QA, security (red teaming/PII), cost (FinOps), and latency audits for AI agents and LLM apps — right inside GitHub Actions." />
+  <meta name="twitter:title" content="PreflightAI: Open-Source AI Agent &amp; LLM Testing in GitHub Actions" />
+  <meta name="twitter:description" content="Open-source CLI and GitHub Action for automated LLM regression testing, prompt QA, PII/API key leak detection, FinOps cost caps, and latency checks on every Pull Request." />
   <style>
     :root {
       --bg: #0b1020;
@@ -234,7 +234,114 @@
       color: #94a3b8;
       border-top: 1px solid rgba(148, 163, 184, 0.16);
     }
+  
+    /* Neutral Graphite Dark Theme Override */
+    :root {
+      --bg: #0a0a0a !important;
+      --surface: #121212 !important;
+      --surface-2: #18181b !important;
+      --border: #27272a !important;
+      --text: #fafafa !important;
+      --muted: #a1a1aa !important;
+      --accent: #3b82f6 !important;
+      --accent-hover: #2563eb !important;
+      --green: #3b82f6 !important;
+    }
+    body {
+      background: #0a0a0a !important;
+      color: #fafafa !important;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+    }
+    h1, h2, h3 {
+      font-family: 'Space Grotesk', 'Inter', sans-serif !important;
+      letter-spacing: -0.02em;
+    }
+    code, pre, .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace !important;
+    }
+    .seo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-top: 1.25rem;
+    }
+    .seo-card {
+      background: #121212;
+      border: 1px solid #27272a;
+      border-radius: 10px;
+      padding: 1.25rem;
+      text-align: left;
+    }
+    .seo-card h3 {
+      font-size: 1rem;
+      margin: 0 0 0.5rem 0;
+      color: #fafafa;
+    }
+    .seo-card p {
+      font-size: 0.9rem;
+      color: #a1a1aa;
+      margin: 0;
+      line-height: 1.5;
+    }
+    .faq-item {
+      background: #121212;
+      border: 1px solid #27272a;
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 0.75rem;
+      text-align: left;
+    }
+    .faq-item h3 {
+      font-size: 0.98rem;
+      margin: 0 0 0.4rem 0;
+      color: #fafafa;
+    }
+    .faq-item p {
+      font-size: 0.9rem;
+      color: #a1a1aa;
+      margin: 0;
+      line-height: 1.55;
+    }
+    .provider-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      justify-content: center;
+      margin-top: 1rem;
+    }
+    .provider-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      background: #18181b;
+      border: 1px solid #27272a;
+      color: #e4e4e7;
+      padding: 0.35rem 0.7rem;
+      border-radius: 6px;
+    }
   </style>
+  <meta name="keywords" content="AI testing, LLM evaluation, prompt regression testing, AI agent guardrails, GitHub Actions AI, PII leak detection, FinOps LLM cost, Ollama testing, OpenRouter testing, open-source LLM audit" />
+  <link rel="canonical" href="https://preflight-ai.analaura-chipweb.workers.dev/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "PreflightAI",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Linux, macOS, Windows, Docker, GitHub Actions",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "description": "Open-source CLI and GitHub Action for automated LLM regression testing, QA assertions, PII and API key leak detection, FinOps cost caps, and latency checks inside Pull Requests.",
+    "url": "https://preflight-ai.analaura-chipweb.workers.dev/",
+    "codeRepository": "https://github.com/0zerlin/preflight-ai",
+    "softwareVersion": "1.4.0"
+  }
+  </script>
 </head>
 <body>
   <div class="wrap">
@@ -251,7 +358,7 @@
       <div class="pill">Open-Source · GitHub Action v1.3.0</div>
       <h1>Catch AI regressions, leaks, and cost spikes before merge.</h1>
       <p class="subtitle">
-        Lightweight PR-first guardrails for AI agents and LLM apps. Validate QA, security, FinOps cost, and latency in one <code>config.yaml</code> — no cloud account required.
+        Lightweight PR-first guardrails for AI agents and LLM apps. Validate QA, security, FinOps cost, and latency in one <code>config.yaml</code>. No cloud account required.
       </p>
       <div class="cta-row">
         <a class="btn btn-primary" href="https://github.com/0zerlin/preflight-ai" target="_blank" rel="noopener">Get Started on GitHub</a>
@@ -272,15 +379,15 @@
 
     <section id="preview">
       <h2>See what PreflightAI reports</h2>
-      <p class="section-sub">Real output from the sample support agent audit &mdash; no external dashboard required.</p>
+      <p class="section-sub">Real output from the sample support agent audit. No external dashboard required.</p>
       <div class="preview-stack">
         <figure class="preview-card">
           <img src="assets/dashboard.png" alt="PreflightAI Cockpit dashboard showing pass rate, cost trend, latency trend, and checklist table" loading="lazy" />
-          <figcaption>Offline HTML Cockpit (<code>reports/dashboard.html</code>) &mdash; cost and latency trends with filterable QA &amp; security checks.</figcaption>
+          <figcaption>Offline HTML Cockpit (<code>reports/dashboard.html</code>): cost and latency trends with filterable QA &amp; security checks.</figcaption>
         </figure>
         <figure class="preview-card compact">
           <img src="assets/pr-report.png" alt="PreflightAI Pull Request Markdown report with QA, security, FinOps cost, latency, and regression diff tables" loading="lazy" />
-          <figcaption>Pull Request Markdown report (<code>reports/latest_report.md</code>) &mdash; check summary, FinOps budget, latency, and regression diff.</figcaption>
+          <figcaption>Pull Request Markdown report (<code>reports/latest_report.md</code>): check summary, FinOps budget, latency, and regression diff.</figcaption>
         </figure>
       </div>
     </section>
@@ -344,7 +451,65 @@
 
     <footer>
       Built by <a href="https://github.com/0zerlin" target="_blank" rel="noopener" style="text-decoration:underline;">@0zerlin</a> · Open-source under <a href="https://github.com/0zerlin/preflight-ai/blob/main/LICENSE" target="_blank" rel="noopener" style="text-decoration:underline;">MIT</a> / GitHub
-    </footer>
+    
+    <section class="section" style="max-width: 960px; margin: 3rem auto; padding: 0 1.25rem;">
+      <h2 style="text-align:center;">Supported AI Providers &amp; Agents</h2>
+      <p class="section-sub" style="text-align:center;">Bring your own API key (BYOK) or test local models and custom endpoints with zero vendor lock-in.</p>
+      <div class="provider-pills">
+        <span class="provider-pill">Ollama (Local)</span>
+        <span class="provider-pill">OpenAI</span>
+        <span class="provider-pill">OpenRouter</span>
+        <span class="provider-pill">DeepSeek</span>
+        <span class="provider-pill">vLLM</span>
+        <span class="provider-pill">Groq</span>
+        <span class="provider-pill">Google Gemini</span>
+        <span class="provider-pill">Custom HTTP Agents</span>
+        <span class="provider-pill">Mock (Offline CI)</span>
+      </div>
+    </section>
+
+    <section class="section" style="max-width: 960px; margin: 3rem auto; padding: 0 1.25rem;">
+      <h2 style="text-align:center;">Automated AI Validation in Every Pull Request</h2>
+      <div class="seo-grid">
+        <div class="seo-card">
+          <h3>Interactive CLI Setup</h3>
+          <p>Run <code>python -m src.main init</code> to generate a validated <code>config.yaml</code> in seconds for local or cloud models.</p>
+        </div>
+        <div class="seo-card">
+          <h3>Regression Diffs</h3>
+          <p>Compare the latest test run against your baseline to catch prompt regressions, new failures, cost increases, and slower responses.</p>
+        </div>
+        <div class="seo-card">
+          <h3>Security &amp; PII Red Teaming</h3>
+          <p>Block PRs that leak emails, CPF/SSN patterns, or API key prefixes such as <code>sk-</code>, <code>AIza</code>, <code>gsk_</code>, and <code>ghp_</code>.</p>
+        </div>
+        <div class="seo-card">
+          <h3>FinOps &amp; Latency Caps</h3>
+          <p>Set hard USD cost budgets and maximum latency thresholds per run. CI fails with exit code <code>1</code> when limits are exceeded.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="max-width: 800px; margin: 3rem auto; padding: 0 1.25rem;">
+      <h2 style="text-align:center; margin-bottom: 1.25rem;">Frequently Asked Questions</h2>
+      <div class="faq-item">
+        <h3>What is PreflightAI?</h3>
+        <p>PreflightAI is an open-source CLI and GitHub Action designed to validate AI agents and LLM applications before merging code. It checks QA assertions, security and PII leaks, token costs, and latency in one YAML configuration file.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Does PreflightAI work with local models like Ollama?</h3>
+        <p>Yes. Using the <code>openai_compatible</code> provider, you can point PreflightAI at a local Ollama or vLLM server without an external API key or cloud account.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Can I test custom RAG pipelines or chatbot APIs?</h3>
+        <p>Yes. The generic <code>http</code> provider lets you configure custom headers, request body templates, and JSON response paths for any AI agent or backend endpoint.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Is PreflightAI free and open-source?</h3>
+        <p>Yes. The CLI, GitHub Action, local HTML dashboard, and starter examples are open-source and free to run in your own repositories. The waitlist is only for future optional cloud features like persistent run history and team dashboards.</p>
+      </div>
+    </section>
+  </footer>
   </div>
 
   <script>
