@@ -16,7 +16,7 @@ from src.reporter import generate_markdown_report
 from src.dashboard import generate_dashboard
 from src.diff import compare_latest_reports
 
-SUPPORTED_PROVIDERS = ("mock", *DEFAULT_MODELS.keys())
+SUPPORTED_PROVIDERS = ("mock", *DEFAULT_MODELS.keys(), "openai_compatible", "http")
 
 
 def _is_non_empty_str(value) -> bool:
@@ -111,6 +111,28 @@ def validate_config(config) -> list[str]:
         for key in ("max_cost_per_run_usd", "max_latency_ms"):
             if key in target and not _is_non_negative_number(target[key]):
                 errors.append(f"target.{key} must be a non-negative number.")
+        if "timeout" in target and not (
+            _is_non_negative_number(target["timeout"]) and target["timeout"] > 0
+        ):
+            errors.append("target.timeout must be a positive number.")
+        if "temperature" in target and not _is_non_negative_number(target["temperature"]):
+            errors.append("target.temperature must be a non-negative number.")
+        if "headers" in target and not isinstance(target["headers"], dict):
+            errors.append("target.headers must be a mapping (object).")
+
+        provider = target.get("provider", "mock")
+        if provider == "openai_compatible":
+            if not _is_non_empty_str(target.get("model")):
+                errors.append("target.model is required when provider is 'openai_compatible'.")
+            for key in ("base_url", "api_key_env"):
+                if key in target and target[key] is not None and not isinstance(target[key], str):
+                    errors.append(f"target.{key} must be a string.")
+        elif provider == "http":
+            if not _is_non_empty_str(target.get("url")):
+                errors.append("target.url is required when provider is 'http'.")
+            for key in ("method", "response_path", "input_tokens_path", "output_tokens_path"):
+                if key in target and target[key] is not None and not isinstance(target[key], str):
+                    errors.append(f"target.{key} must be a string.")
 
     if "pricing" in config:
         pricing = config["pricing"]

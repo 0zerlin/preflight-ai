@@ -357,3 +357,50 @@ qa_tests:
     raw_json = json_files[0].read_text(encoding="utf-8")
     assert secret_email not in raw_json
     assert secret_key not in raw_json
+
+
+def test_validate_config_openai_compatible_and_http_providers():
+    valid_oai = {
+        "project": {"name": "demo", "version": "1.0"},
+        "target": {
+            "provider": "openai_compatible",
+            "base_url": "https://api.openai.com/v1",
+            "model": "gpt-4o-mini",
+            "api_key_env": "OPENAI_API_KEY",
+            "temperature": 0.2,
+            "timeout": 30,
+        },
+        "tests": [{"id": "t1", "prompt": "hi"}],
+    }
+    assert main_module.validate_config(valid_oai) == []
+
+    invalid_oai = {
+        "project": {"name": "demo", "version": "1.0"},
+        "target": {"provider": "openai_compatible", "timeout": 0},
+        "tests": [{"id": "t1", "prompt": "hi"}],
+    }
+    oai_errors = main_module.validate_config(invalid_oai)
+    assert any("target.model is required" in e for e in oai_errors)
+    assert any("target.timeout must be a positive number" in e for e in oai_errors)
+
+    valid_http = {
+        "project": {"name": "demo", "version": "1.0"},
+        "target": {
+            "provider": "http",
+            "url": "https://agent.example.com/chat",
+            "method": "POST",
+            "headers": {"Authorization": "Bearer ${TOKEN}"},
+            "response_path": "data.reply",
+        },
+        "tests": [{"id": "t1", "prompt": "hi"}],
+    }
+    assert main_module.validate_config(valid_http) == []
+
+    invalid_http = {
+        "project": {"name": "demo", "version": "1.0"},
+        "target": {"provider": "http", "headers": ["bad"]},
+        "tests": [{"id": "t1", "prompt": "hi"}],
+    }
+    http_errors = main_module.validate_config(invalid_http)
+    assert any("target.url is required" in e for e in http_errors)
+    assert any("target.headers must be a mapping" in e for e in http_errors)
