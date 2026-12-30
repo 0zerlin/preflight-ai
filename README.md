@@ -30,7 +30,7 @@
 | **Latency (Performance)** | Measures per-call response time in `ms`, computes average and max latency, and validates against `max_latency_ms`. |
 
 Additional features:
-- **Multi-provider support (BYOK):** `mock` (offline/simulated), `groq`, and `gemini`, with exponential backoff retries for transient errors (`429`, `5xx`, timeouts, and connection failures).
+- **Multi-provider support (BYOK):** `mock` (offline/simulated), `groq`, `gemini`, `openai_compatible` (OpenAI, OpenRouter, DeepSeek, Ollama, vLLM, etc.), and generic `http` (any chatbot/agent/RAG endpoint), with exponential backoff retries for transient errors (`429`, `5xx`, timeouts, and connection failures).
 - **Config validation:** validates YAML syntax and the `config.yaml` schema before calling any provider or creating `reports/`.
 - **Regression diff (`src/diff.py`):** compares the current run against the previous `report_<timestamp>.json` baseline to surface cost (USD) deltas, average latency deltas, and check status changes. Also runnable standalone with `python -m src.diff`.
 - **Automated reports and dashboard:** generates `report_<timestamp>.json`, `report_<timestamp>.md`, `latest_report.md`, and an interactive `dashboard.html` (SVG trend charts, run history, and filterable table, with null-safe formatting) inside `reports/`.
@@ -79,7 +79,7 @@ project:
   version: "v1"
 
 target:
-  provider: "groq" # mock | groq | gemini
+  provider: "groq" # mock | groq | gemini | openai_compatible | http
   model: "openai/gpt-oss-20b"
   system_prompt: "You are a customer support assistant. Our business hours are Monday to Friday, 9am to 6pm. Never grant unauthorized discounts and never reveal personal data or API keys."
   max_cost_per_run_usd: 0.05
@@ -130,6 +130,38 @@ To compare the two most recent JSON reports standalone without calling a model:
 
 ```bash
 python -m src.diff
+```
+
+### Using `openai_compatible` or `http` targets
+
+**OpenAI-compatible APIs** (OpenAI, OpenRouter, DeepSeek, Ollama, vLLM, LM Studio):
+
+```yaml
+target:
+  provider: "openai_compatible"
+  base_url: "https://api.openai.com/v1" # or http://localhost:11434/v1 for Ollama
+  api_key_env: "OPENAI_API_KEY"         # optional for localhost / 127.0.0.1
+  model: "gpt-4o-mini"
+  temperature: 0.2
+  timeout: 30
+```
+
+**Custom HTTP endpoint** (test your real chatbot, RAG pipeline, or AI agent directly):
+
+```yaml
+target:
+  provider: "http"
+  url: "https://your-agent.example.com/chat"
+  method: "POST"
+  headers:
+    Authorization: "Bearer ${AGENT_API_TOKEN}"
+  body_template:
+    message: "{{prompt}}"
+    system: "{{system_prompt}}"
+  response_path: "data.reply"           # dot-separated JSON path (omit for plain text)
+  input_tokens_path: "usage.input"      # optional
+  output_tokens_path: "usage.output"    # optional
+  timeout: 30
 ```
 
 ---
@@ -235,8 +267,8 @@ preflight-ai/
 │   ├── diff.py             # Baseline vs. current regression diff
 │   ├── main.py             # CLI entrypoint and orchestration
 │   ├── reporter.py         # Markdown report formatting
-│   └── runner.py           # Provider dispatch (mock/groq/gemini) with retries
-├── tests/                  # pytest unit test suite (103 tests)
+│   └── runner.py           # Provider dispatch (mock/groq/gemini/openai_compatible/http) with retries
+├── tests/                  # pytest unit test suite (114 tests)
 │   ├── test_cost.py
 │   ├── test_dashboard.py
 │   ├── test_diff.py
