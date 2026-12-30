@@ -8,6 +8,18 @@
 
 ---
 
+## 👀 Preview
+
+**Offline HTML Cockpit (`reports/dashboard.html`)**
+
+![PreflightAI Cockpit Dashboard](landing/assets/dashboard.png)
+
+**Pull Request Markdown Report with Regression Diff (`reports/latest_report.md`)**
+
+![PreflightAI PR Report](landing/assets/pr-report.png)
+
+---
+
 ## ✨ What it checks
 
 | Category | Description |

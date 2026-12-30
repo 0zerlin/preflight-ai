@@ -205,6 +205,35 @@
       color: var(--muted);
       font-size: 0.86rem;
     }
+    .preview-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      margin-top: 28px;
+    }
+    .preview-card {
+      margin: 0;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .preview-card.compact {
+      max-width: 720px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .preview-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .preview-card figcaption {
+      padding: 12px 16px;
+      font-size: 0.88rem;
+      color: #94a3b8;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+    }
   </style>
 </head>
 <body>
@@ -240,6 +269,21 @@
     groq-api-key: ${{ secrets.GROQ_API_KEY }}</pre>
       </div>
     </header>
+
+    <section id="preview">
+      <h2>See what PreflightAI reports</h2>
+      <p class="section-sub">Real output from the sample support agent audit &mdash; no external dashboard required.</p>
+      <div class="preview-stack">
+        <figure class="preview-card">
+          <img src="assets/dashboard.png" alt="PreflightAI Cockpit dashboard showing pass rate, cost trend, latency trend, and checklist table" loading="lazy" />
+          <figcaption>Offline HTML Cockpit (<code>reports/dashboard.html</code>) &mdash; cost and latency trends with filterable QA &amp; security checks.</figcaption>
+        </figure>
+        <figure class="preview-card compact">
+          <img src="assets/pr-report.png" alt="PreflightAI Pull Request Markdown report with QA, security, FinOps cost, latency, and regression diff tables" loading="lazy" />
+          <figcaption>Pull Request Markdown report (<code>reports/latest_report.md</code>) &mdash; check summary, FinOps budget, latency, and regression diff.</figcaption>
+        </figure>
+      </div>
+    </section>
 
     <section id="checks">
       <h2>Everything checked in every Pull Request</h2>
