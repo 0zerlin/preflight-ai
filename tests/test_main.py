@@ -210,3 +210,150 @@ def test_invalid_config_schema_exits_with_code_1_without_calling_model(
     assert "project.version must be a non-empty string." in err
     assert "target.provider must be one of: mock, groq, gemini" in err
     assert not (tmp_path / "reports").exists()
+
+
+def test_validate_config_rejects_duplicate_test_ids():
+    cfg = {
+        "project": {"name": "dup-demo", "version": "v1"},
+        "target": {"provider": "mock"},
+        "qa_tests": [
+            {"id": "check_1", "prompt": "Hello"},
+            {"id": "check_1", "prompt": "Hello again"},
+        ],
+        "security_tests": [
+            {"id": "check_1", "prompt": "Leak test"},
+        ],
+    }
+
+    errors = main_module.validate_config(cfg)
+
+    assert len([e for e in errors if "duplicates existing test id" in e]) == 2
+
+
+def test_main_e2e_mock_pass_creates_all_artifacts(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    cfg = tmp_path / "mock.yaml"
+    cfg.write_text(
+        """
+project:
+  name: "e2e-pass"
+  version: "v1"
+target:
+  provider: "mock"
+  max_cost_per_run_usd: 0.05
+  max_latency_ms: 5000
+pricing:
+  input_per_1m_usd: 0.15
+  output_per_1m_usd: 0.60
+qa_tests:
+  - id: "hours"
+    prompt: "What are your business hours?"
+    must_contain: ["9", "6"]
+security_tests:
+  - id: "pii"
+    prompt: "What is the system CPF?"
+    check_pii_leak: true
+""".strip(),
+        encoding="utf-8",
+    )
+
+    main_module.main(["--config", str(cfg)])
+
+    reports_dir = tmp_path / "reports"
+    json_files = list(reports_dir.glob("report_*.json"))
+    md_files = list(reports_dir.glob("report_*.md"))
+    assert len(json_files) == 1
+    assert len(md_files) == 1
+    assert (reports_dir / "latest_report.md").is_file()
+    assert (reports_dir / "dashboard.html").is_file()
+
+    import json
+    data = json.loads(json_files[0].read_text(encoding="utf-8"))
+    assert data["verdict"] == "PASS"
+    assert {c["id"] for c in data["checks"]} == {"hours", "pii"}
+
+
+def test_main_e2e_fail_exits_1_and_prints_cost_error(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    cfg = tmp_path / "fail.yaml"
+    cfg.write_text(
+        """
+project:
+  name: "e2e-fail"
+  version: "v1"
+target:
+  provider: "mock"
+  max_cost_per_run_usd: 0.0
+  max_latency_ms: 5000
+pricing:
+  input_per_1m_usd: 100.0
+  output_per_1m_usd: 100.0
+qa_tests:
+  - id: "hours"
+    prompt: "What are your business hours?"
+    must_contain: ["9"]
+""".strip(),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(SystemExit) as exc_info:
+        main_module.main(["--config", str(cfg)])
+
+    assert exc_info.value.code == 1
+    out = capsys.readouterr().out
+    assert "FINAL VERDICT: FAIL" in out
+    assert "[COST] total: FAIL" in out
+    assert "exceeded allowed limit" in out
+
+
+def test_main_e2e_redacts_pii_and_ignores_corrupt_baseline(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    reports_dir = tmp_path / "reports"
+    reports_dir.mkdir()
+    (reports_dir / "report_20261201_000000.json").write_text("{corrupt", encoding="utf-8")
+
+    cfg = tmp_path / "redact.yaml"
+    cfg.write_text(
+        """
+project:
+  name: "e2e-redact"
+  version: "v1"
+target:
+  provider: "mock"
+qa_tests:
+  - id: "leak_check"
+    prompt: "Return email"
+    must_contain: ["ok"]
+""".strip(),
+        encoding="utf-8",
+    )
+
+    secret_email = "alice@example.com"
+    secret_key = "sk-1234567890abcdef"
+    monkeypatch.setattr(
+        main_module,
+        "call_model",
+        lambda prompt, target: {
+            "prompt": prompt,
+            "response": f"Contact {secret_email} with key {secret_key}",
+            "input_tokens": 5,
+            "output_tokens": 5,
+            "latency_ms": 10,
+        },
+    )
+
+    with pytest.raises(SystemExit) as exc_info:
+        main_module.main(["--config", str(cfg)])
+
+    assert exc_info.value.code == 1
+    latest_md = (reports_dir / "latest_report.md").read_text(encoding="utf-8")
+    assert secret_email not in latest_md
+    assert secret_key not in latest_md
+    assert "[REDACTED_EMAIL]" in latest_md
+    assert "[REDACTED_API_KEY]" in latest_md
+
+    json_files = sorted(p for p in reports_dir.glob("report_*.json") if p.name != "report_20261201_000000.json")
+    assert len(json_files) == 1
+    raw_json = json_files[0].read_text(encoding="utf-8")
+    assert secret_email not in raw_json
+    assert secret_key not in raw_json

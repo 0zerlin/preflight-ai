@@ -26,7 +26,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
 
       - name: Run unit tests
         run: python -m pytest -v
@@ -92,7 +92,14 @@ jobs:
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: python -m src.main
+        run: |
+          if [ -z "$GROQ_API_KEY" ] && [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "::warning::GROQ_API_KEY not available (e.g. fork PR); running PreflightAI in mock mode."
+            python -c "from pathlib import Path; import yaml; cfg = yaml.safe_load(Path('config.yaml').read_text(encoding='utf-8')); cfg.setdefault('target', {})['provider'] = 'mock'; Path('/tmp/preflight-fork-config.yaml').write_text(yaml.safe_dump(cfg, sort_keys=False), encoding='utf-8')"
+            python -m src.main --config /tmp/preflight-fork-config.yaml
+          else
+            python -m src.main
+          fi
 
       - name: Comment report on PR
         if: always() && github.event_name == 'pull_request'
@@ -102,13 +109,32 @@ jobs:
             const fs = require('fs');
             const path = 'reports/latest_report.md';
             if (!fs.existsSync(path)) return;
-            const body = fs.readFileSync(path, 'utf8');
-            await github.rest.issues.createComment({
+            const marker = '<!-- preflightai-report -->';
+            const body = `${marker}\n${fs.readFileSync(path, 'utf8')}`;
+            const { data: comments } = await github.rest.issues.listComments({
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: context.issue.number,
-              body
+              per_page: 100,
             });
+            const existing = comments.find(
+              (c) => c.user && c.user.type === 'Bot' && c.body && c.body.includes(marker)
+            );
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
 
       - name: Upload audit report
         if: always()
