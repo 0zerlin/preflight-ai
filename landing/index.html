@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Preflight-AI — PR-first Guardrails for AI Agents</title>
   <meta name="description" content="Automated QA, security (red teaming/PII), cost (FinOps), and latency audits for AI agents and LLM apps — right inside GitHub Actions." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://preflight-ai.analaura-chipweb.workers.dev/" />
+  <meta property="og:title" content="Preflight-AI — PR-first Guardrails for AI Agents" />
+  <meta property="og:description" content="Automated QA, security (red teaming/PII), cost (FinOps), and latency audits for AI agents and LLM apps — right inside GitHub Actions." />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Preflight-AI — PR-first Guardrails for AI Agents" />
+  <meta name="twitter:description" content="Automated QA, security (red teaming/PII), cost (FinOps), and latency audits for AI agents and LLM apps — right inside GitHub Actions." />
   <style>
     :root {
       --bg: #0b1020;
@@ -212,7 +219,7 @@
     </nav>
 
     <header class="hero">
-      <div class="pill">Open-Source · GitHub Action v1</div>
+      <div class="pill">Open-Source · GitHub Action v1.1.0</div>
       <h1>Catch AI regressions, leaks, and cost spikes before merge.</h1>
       <p class="subtitle">
         Lightweight PR-first guardrails for AI agents and LLM apps. Validate QA, security, FinOps cost, and latency in one <code>config.yaml</code> — no cloud account required.
@@ -228,7 +235,7 @@
           <button class="copy-btn" id="copyBtn" type="button">Copy</button>
         </div>
 <pre id="snippet">- uses: actions/checkout@v4
-- uses: 0zerlin/preflight-ai@v1
+- uses: 0zerlin/preflight-ai@v1.1.0
   with:
     groq-api-key: ${{ secrets.GROQ_API_KEY }}</pre>
       </div>
@@ -267,8 +274,8 @@
             <div class="price">$0 <span>/ forever</span></div>
             <ul class="features">
               <li>Full CLI, Docker image &amp; GitHub Action</li>
-              <li>QA, Security, Cost &amp; Latency checks</li>
-              <li>Markdown PR report &amp; static HTML dashboard</li>
+              <li>QA, Security, Cost, Latency &amp; schema validation</li>
+              <li>Markdown PR report, regression diff &amp; HTML dashboard</li>
               <li>Bring your own API keys (Groq, Gemini, mock)</li>
             </ul>
           </div>
@@ -278,10 +285,10 @@
         <div class="price-card featured">
           <div>
             <h3>Pro <span style="font-size:0.78rem;color:var(--green);font-weight:700;">(Early Access)</span></h3>
-            <div class="price">~$19 <span>/ month</span></div>
+            <div class="price">~$15 <span>/ month</span></div>
             <ul class="features">
               <li>Persistent run history across branches</li>
-              <li>PR vs. main cost &amp; latency diff alerts</li>
+              <li>Threshold &amp; trend alerts across runs</li>
               <li>Slack &amp; Discord webhook notifications</li>
               <li>Shared dashboards for teams &amp; multiple repos</li>
             </ul>
@@ -292,7 +299,7 @@
     </section>
 
     <footer>
-      Built by <a href="https://github.com/0zerlin" target="_blank" rel="noopener" style="text-decoration:underline;">@0zerlin</a> · Open-source under MIT / GitHub
+      Built by <a href="https://github.com/0zerlin" target="_blank" rel="noopener" style="text-decoration:underline;">@0zerlin</a> · Open-source under <a href="https://github.com/0zerlin/preflight-ai/blob/main/LICENSE" target="_blank" rel="noopener" style="text-decoration:underline;">MIT</a> / GitHub
     </footer>
   </div>
 
