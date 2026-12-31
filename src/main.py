@@ -17,6 +17,7 @@ from src.dashboard import generate_dashboard
 from src.diff import compare_latest_reports
 from src.sarif import write_sarif_report
 from src.notifier import send_webhook_notification
+from src.history import append_history_entry
 
 SUPPORTED_PROVIDERS = ("mock", *DEFAULT_MODELS.keys(), "openai_compatible", "http")
 
@@ -379,6 +380,16 @@ def main(argv=None):
         config_path=str(config_path),
     )
     print(f"SARIF report saved to: {sarif_path}")
+    history_path = append_history_entry(
+        reports_dir / "history.jsonl",
+        config["project"],
+        verdict,
+        sanitized_results,
+        cost=cost_check,
+        latency=latency_check,
+        generated_at=now,
+    )
+    print(f"History log updated at: {history_path}")
     if send_webhook_notification(
         config.get("notifications"),
         config["project"],
