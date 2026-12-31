@@ -16,6 +16,7 @@ from src.reporter import generate_markdown_report
 from src.dashboard import generate_dashboard
 from src.diff import compare_latest_reports
 from src.sarif import write_sarif_report
+from src.notifier import send_webhook_notification
 
 SUPPORTED_PROVIDERS = ("mock", *DEFAULT_MODELS.keys(), "openai_compatible", "http")
 
@@ -378,6 +379,15 @@ def main(argv=None):
         config_path=str(config_path),
     )
     print(f"SARIF report saved to: {sarif_path}")
+    if send_webhook_notification(
+        config.get("notifications"),
+        config["project"],
+        verdict,
+        sanitized_results,
+        cost=cost_check,
+        latency=latency_check,
+    ):
+        print("Webhook notification sent.")
 
     if not all_passed:
         sys.exit(1)
