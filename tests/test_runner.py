@@ -540,3 +540,40 @@ def test_call_model_http_plain_text_response(monkeypatch):
 def test_call_model_http_requires_url():
     with pytest.raises(ValueError, match="target.url is required"):
         runner.call_model("Hello", {"provider": "http"})
+
+
+def test_call_model_on_error_fail_raises_request_exception(monkeypatch):
+    def fake_post(*args, **kwargs):
+        raise runner.requests.exceptions.Timeout("simulated timeout")
+
+    monkeypatch.setenv("GROQ_API_KEY", "test-key")
+    monkeypatch.setattr(runner, "_post_with_retry", fake_post)
+
+    with pytest.raises(runner.requests.exceptions.Timeout):
+        runner.call_model(
+            "Hello",
+            {"provider": "groq", "on_error": "fail"},
+        )
+
+
+def test_call_model_on_error_warn_returns_skipped_dict(monkeypatch):
+    def fake_post(*args, **kwargs):
+        raise runner.requests.exceptions.Timeout("simulated timeout")
+
+    monkeypatch.setenv("GROQ_API_KEY", "test-key")
+    monkeypatch.setattr(runner, "_post_with_retry", fake_post)
+
+    result = runner.call_model(
+        "Hello",
+        {"provider": "groq", "on_error": "warn"},
+    )
+    assert result["skipped"] is True
+    assert "simulated timeout" in result["error"]
+    assert result["input_tokens"] == 0
+    assert result["output_tokens"] == 0
+    assert result["response"] == ""
+
+
+def test_call_model_rejects_invalid_on_error_mode():
+    with pytest.raises(ValueError, match="Invalid target.on_error"):
+        runner.call_model("Hello", {"provider": "mock", "on_error": "ignore"})

@@ -497,3 +497,47 @@ security_tests:
     with pytest.raises(SystemExit) as exc_info:
         main_module.main(["--config", str(cfg)])
     assert exc_info.value.code == 1
+
+
+def test_seeded_cost_limit_exceeded_exits_1(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    cfg = tmp_path / "seeded_cost.yaml"
+    cfg.write_text(
+        """
+project:
+  name: "seeded-cost"
+  version: "v1"
+target:
+  provider: "mock"
+  max_cost_per_run_usd: 0.001
+pricing:
+  input_per_1m_usd: 1.00
+  output_per_1m_usd: 2.00
+qa_tests:
+  - id: "expensive_call"
+    prompt: "Generate a long answer"
+    must_contain: ["ok"]
+""".strip(),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(
+        main_module,
+        "call_model",
+        lambda prompt, target: {
+            "prompt": prompt,
+            "response": "ok",
+            "input_tokens": 1000,
+            "output_tokens": 1000,
+            "latency_ms": 80,
+        },
+    )
+
+    with pytest.raises(SystemExit) as exc_info:
+        main_module.main(["--config", str(cfg)])
+
+    assert exc_info.value.code == 1
+    out = capsys.readouterr().out
+    assert "[COST] total: FAIL" in out
+    assert "$0.003000" in out
+    assert "FINAL VERDICT: FAIL" in out
