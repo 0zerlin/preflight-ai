@@ -803,7 +803,18 @@
               <li>Shared dashboards for teams &amp; multiple repos</li>
             </ul>
           </div>
-          <a class="btn btn-primary" style="text-align:center;" href="https://github.com/0zerlin/preflight-ai/issues/new?title=Pro+Waitlist" target="_blank" rel="noopener">Join the Waitlist</a>
+          <form id="waitlist-form" style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
+            <input
+              id="waitlist-email"
+              name="email"
+              type="email"
+              required
+              placeholder="you@company.com"
+              style="width:100%;padding:11px 12px;border-radius:10px;border:1px solid #27272a;background:#0a0a0a;color:#fafafa;font-size:0.9rem;outline:none;"
+            />
+            <button id="waitlist-submit" type="submit" class="btn btn-primary" style="width:100%;text-align:center;">Join the Private Waitlist</button>
+            <div id="waitlist-msg" style="font-size:0.8rem;color:#a1a1aa;min-height:1.1em;text-align:center;"></div>
+          </form>
         </div>
       </div>
     </section>
@@ -980,6 +991,52 @@
           } catch (e) {}
         });
       }
+    })();
+  </script>
+
+  <script>
+    (function () {
+      const form = document.getElementById("waitlist-form");
+      if (!form) return;
+      const emailInput = document.getElementById("waitlist-email");
+      const submitBtn = document.getElementById("waitlist-submit");
+      const msg = document.getElementById("waitlist-msg");
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const email = emailInput.value.trim();
+        if (!email) return;
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Joining...";
+        msg.style.color = "#a1a1aa";
+        msg.textContent = "";
+
+        try {
+          const res = await fetch("/api/waitlist", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ email }),
+          });
+          const data = await res.json();
+          if (res.ok && data.ok) {
+            msg.style.color = "#4ade80";
+            msg.textContent = "You are on the list. We will reach out privately.";
+            emailInput.value = "";
+            submitBtn.textContent = "Joined";
+          } else {
+            msg.style.color = "#f87171";
+            msg.textContent = data.error || "Invalid email. Please try again.";
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Join the Private Waitlist";
+          }
+        } catch {
+          msg.style.color = "#f87171";
+          msg.textContent = "Network error. Please try again.";
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Join the Private Waitlist";
+        }
+      });
     })();
   </script>
 </body>

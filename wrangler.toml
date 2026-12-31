@@ -1,7 +1,13 @@
-name = "preflight-ai"
+﻿name = "preflight-ai"
+main = "worker.js"
 compatibility_date = "2026-12-28"
 
 [assets]
 directory = "./landing"
+binding = "ASSETS"
+
+[[kv_namespaces]]
+binding = "WAITLIST"
+id = "1245914c1f284c57b88df95ea2208363"
 
 [previews]
