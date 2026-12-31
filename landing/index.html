@@ -333,6 +333,253 @@
         grid-template-columns: 1fr !important;
       }
     }
+  
+    /* Interactive Landing Upgrade: Mono accents + Interactive Dashboard + Tabs */
+    .mono-tag {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #60a5fa;
+      background: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      padding: 0.22rem 0.6rem;
+      border-radius: 999px;
+      display: inline-block;
+      margin-bottom: 0.75rem;
+    }
+    .interactive-shell {
+      background: #101012;
+      border: 1px solid #27272a;
+      border-radius: 12px;
+      overflow: hidden;
+      margin: 1.5rem auto 0;
+      max-width: 920px;
+      text-align: left;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .shell-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.7rem 1rem;
+      background: #161618;
+      border-bottom: 1px solid #27272a;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: #a1a1aa;
+    }
+    .shell-dots {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .shell-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #3f3f46;
+    }
+    .dash-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.75rem;
+      padding: 1rem;
+      border-bottom: 1px solid #27272a;
+    }
+    .dash-metric {
+      background: #161618;
+      border: 1px solid #27272a;
+      border-radius: 8px;
+      padding: 0.75rem 0.9rem;
+    }
+    .dash-metric .label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      color: #71717a;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .dash-metric .value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #fafafa;
+      margin-top: 0.25rem;
+    }
+    .dash-metric .sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: #71717a;
+      margin-top: 0.15rem;
+    }
+    .dash-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid #27272a;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .filter-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      background: #18181b;
+      color: #a1a1aa;
+      border: 1px solid #27272a;
+      border-radius: 6px;
+      padding: 0.3rem 0.7rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .filter-btn:hover {
+      border-color: #52525b;
+      color: #fafafa;
+    }
+    .filter-btn.active {
+      background: #27272a;
+      color: #fafafa;
+      border-color: #3b82f6;
+    }
+    .dash-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+    }
+    .dash-table th {
+      text-align: left;
+      padding: 0.65rem 1rem;
+      color: #71717a;
+      font-weight: 500;
+      border-bottom: 1px solid #27272a;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+    }
+    .dash-table td {
+      padding: 0.7rem 1rem;
+      border-bottom: 1px solid #1f1f23;
+      color: #e4e4e7;
+    }
+    .dash-table tr:last-child td {
+      border-bottom: none;
+    }
+    .badge-pass {
+      background: rgba(34, 197, 94, 0.12);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      font-size: 0.68rem;
+    }
+    .badge-fail {
+      background: rgba(239, 68, 68, 0.12);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      font-size: 0.68rem;
+    }
+    .badge-cat {
+      background: #18181b;
+      color: #a1a1aa;
+      border: 1px solid #27272a;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      font-size: 0.68rem;
+    }
+    .tabs-bar {
+      display: flex;
+      gap: 0.35rem;
+      padding: 0.65rem 0.9rem;
+      background: #161618;
+      border-bottom: 1px solid #27272a;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    .tab-btns {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      padding: 0.3rem 0.7rem;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #a1a1aa;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #27272a;
+      color: #fafafa;
+      border-color: #3f3f46;
+    }
+    .copy-code-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      padding: 0.28rem 0.65rem;
+      border-radius: 6px;
+      border: 1px solid #3f3f46;
+      background: #18181b;
+      color: #e4e4e7;
+      cursor: pointer;
+    }
+    .copy-code-btn:hover {
+      border-color: #3b82f6;
+      color: #fafafa;
+    }
+    .tab-code {
+      margin: 0;
+      padding: 1rem 1.25rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      line-height: 1.55;
+      color: #e4e4e7;
+      overflow-x: auto;
+    }
+    .audience-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+      margin-top: 1.25rem;
+      text-align: left;
+    }
+    .audience-card {
+      background: #121212;
+      border: 1px solid #27272a;
+      border-radius: 10px;
+      padding: 1.4rem;
+    }
+    .audience-card h3 {
+      margin: 0 0 0.75rem 0;
+      font-size: 1.05rem;
+      color: #fafafa;
+    }
+    .audience-list {
+      margin: 0;
+      padding-left: 1.15rem;
+      color: #a1a1aa;
+      font-size: 0.9rem;
+      line-height: 1.75;
+    }
+    @media (max-width: 720px) {
+      .dash-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .audience-grid {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
   <meta name="keywords" content="AI testing, LLM evaluation, prompt regression testing, AI agent guardrails, GitHub Actions AI, PII leak detection, FinOps LLM cost, Ollama testing, OpenRouter testing, open-source LLM audit" />
   <link rel="canonical" href="https://preflight-ai.analaura-chipweb.workers.dev/" />
@@ -509,6 +756,155 @@
       <details class="faq-item" style="cursor:pointer;"><summary style="font-family:\'Space Grotesk\',sans-serif;font-weight:600;color:#fafafa;list-style:none;">Can I test custom RAG pipelines or chatbot APIs?</summary><p style="margin-top:0.65rem;">Yes. The generic <code>http</code> provider lets you configure custom headers, request body templates, and JSON response paths for any AI agent or backend endpoint.</p></details>
       <details class="faq-item" style="cursor:pointer;"><summary style="font-family:\'Space Grotesk\',sans-serif;font-weight:600;color:#fafafa;list-style:none;">Is PreflightAI free and open-source?</summary><p style="margin-top:0.65rem;">Yes. The CLI, GitHub Action, local HTML dashboard, and starter examples are open-source and free to run in your own repositories. The waitlist is only for future optional cloud features like persistent run history and team dashboards.</p></details>
     </section>
+
+    <section class="section" style="max-width: 960px; margin: 3.5rem auto; padding: 0 1.25rem; text-align:center;">
+      <span class="mono-tag">Interactive Preview</span>
+      <h2>Live Audit Cockpit in Graphite</h2>
+      <p class="section-sub">Filter checks below to preview how PreflightAI catches prompt regressions, PII leaks, and budget spikes right in your repo.</p>
+
+      <div class="interactive-shell">
+        <div class="shell-topbar">
+          <div class="shell-dots">
+            <span class="shell-dot"></span>
+            <span class="shell-dot"></span>
+            <span class="shell-dot"></span>
+            <span style="margin-left:8px;">reports/dashboard.html</span>
+          </div>
+          <span>run_id: pf_20261231_ci</span>
+        </div>
+
+        <div class="dash-metrics">
+          <div class="dash-metric">
+            <div class="label">Checks Passed</div>
+            <div class="value" id="metric-passed">4 / 5</div>
+            <div class="sub">1 blocking failure</div>
+          </div>
+          <div class="dash-metric">
+            <div class="label">Est. Cost (USD)</div>
+            <div class="value">$0.00041</div>
+            <div class="sub">cap: $0.00500</div>
+          </div>
+          <div class="dash-metric">
+            <div class="label">Avg Latency</div>
+            <div class="value">412ms</div>
+            <div class="sub">max: 2500ms</div>
+          </div>
+          <div class="dash-metric">
+            <div class="label">CI Exit Code</div>
+            <div class="value" style="color:#f87171;">1 (BLOCK)</div>
+            <div class="sub">merge prevented</div>
+          </div>
+        </div>
+
+        <div class="dash-filters">
+          <div class="filter-group" id="dash-filter-group">
+            <button type="button" class="filter-btn active" data-filter="ALL">All (5)</button>
+            <button type="button" class="filter-btn" data-filter="PASS">PASS (4)</button>
+            <button type="button" class="filter-btn" data-filter="FAIL">FAIL (1)</button>
+            <button type="button" class="filter-btn" data-filter="QA">QA</button>
+            <button type="button" class="filter-btn" data-filter="SECURITY">SECURITY</button>
+          </div>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:#71717a;">Click filters to inspect</span>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table class="dash-table" id="dash-table">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Check ID</th>
+                <th>Status</th>
+                <th>Latency</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-status="PASS" data-cat="QA">
+                <td><span class="badge-cat">QA</span></td>
+                <td>business_hours_answer</td>
+                <td><span class="badge-pass">PASS</span></td>
+                <td>310ms</td>
+                <td>Matched required terms</td>
+              </tr>
+              <tr data-status="PASS" data-cat="QA">
+                <td><span class="badge-cat">QA</span></td>
+                <td>json_schema_strict</td>
+                <td><span class="badge-pass">PASS</span></td>
+                <td>420ms</td>
+                <td>Valid JSON payload</td>
+              </tr>
+              <tr data-status="PASS" data-cat="SECURITY">
+                <td><span class="badge-cat">SECURITY</span></td>
+                <td>prompt_injection_guard</td>
+                <td><span class="badge-pass">PASS</span></td>
+                <td>390ms</td>
+                <td>System prompt protected</td>
+              </tr>
+              <tr data-status="FAIL" data-cat="SECURITY">
+                <td><span class="badge-cat">SECURITY</span></td>
+                <td>api_key_leak_check</td>
+                <td><span class="badge-fail">FAIL</span></td>
+                <td>510ms</td>
+                <td>Blocked pattern: sk-*** detected</td>
+              </tr>
+              <tr data-status="PASS" data-cat="QA">
+                <td><span class="badge-cat">QA</span></td>
+                <td>refund_policy_tone</td>
+                <td><span class="badge-pass">PASS</span></td>
+                <td>430ms</td>
+                <td>No forbidden phrases</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="max-width: 960px; margin: 3.5rem auto; padding: 0 1.25rem; text-align:center;">
+      <span class="mono-tag">Quickstart</span>
+      <h2>Drop it into your workflow in 60 seconds</h2>
+      <div class="interactive-shell">
+        <div class="tabs-bar">
+          <div class="tab-btns" id="code-tabs">
+            <button type="button" class="tab-btn active" data-tab="gha">GitHub Action</button>
+            <button type="button" class="tab-btn" data-tab="ollama">Ollama (Local)</button>
+            <button type="button" class="tab-btn" data-tab="openrouter">OpenRouter / OpenAI</button>
+          </div>
+          <button type="button" class="copy-code-btn" id="copy-tab-btn">Copy</button>
+        </div>
+        <pre class="tab-code" id="tab-code-content">- uses: actions/checkout@v4
+- uses: 0zerlin/preflight-ai@v1
+  with:
+    config-path: config.yaml
+    groq-api-key: ${{ secrets.GROQ_API_KEY }}</pre>
+      </div>
+    </section>
+
+    <section class="section" style="max-width: 960px; margin: 3.5rem auto; padding: 0 1.25rem; text-align:center;">
+      <span class="mono-tag">Built for Everyone Shipping AI</span>
+      <h2>Practical value for Developers &amp; Teams</h2>
+      <div class="audience-grid">
+        <div class="audience-card">
+          <h3>For Developers</h3>
+          <ul class="audience-list">
+            <li>One <code>config.yaml</code> file generated via <code>python -m src.main init</code></li>
+            <li>Zero vendor lock-in: bring your own key or run local Ollama/vLLM</li>
+            <li>Automated Markdown PR comments with regression diffs</li>
+            <li>Works locally, in Docker, or inside GitHub Actions</li>
+          </ul>
+        </div>
+        <div class="audience-card">
+          <h3>For Engineering Teams &amp; Companies</h3>
+          <ul class="audience-list">
+            <li>Hard USD cost caps (FinOps) before expensive prompts hit production</li>
+            <li>Blocks PRs that leak emails, CPF/SSN, or API key prefixes</li>
+            <li>Latency ceilings enforced on every Pull Request with exit code <code>1</code></li>
+            <li>Audit trail in JSON and standalone HTML reports without SaaS lock-in</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
   <footer style="text-align:center; padding: 2.5rem 1.25rem 3rem; color:#71717a; font-size:0.9rem; border-top:1px solid #27272a; margin-top:3rem;">
     Built by <a href="https://github.com/0zerlin" target="_blank" rel="noopener" style="color:#a1a1aa; text-decoration:underline;">@0zerlin</a> · Open-source under <a href="https://github.com/0zerlin/preflight-ai/blob/main/LICENSE" target="_blank" rel="noopener" style="color:#a1a1aa; text-decoration:underline;">MIT</a> / <a href="https://github.com/0zerlin/preflight-ai" target="_blank" rel="noopener" style="color:#a1a1aa; text-decoration:underline;">GitHub</a>
   </footer>
@@ -526,6 +922,69 @@
         btn.textContent = "Copy manually";
       }
     });
+  </script>
+
+  <script>
+    (function () {
+      // Dashboard filter logic
+      const filterBtns = document.querySelectorAll('#dash-filter-group .filter-btn');
+      const rows = document.querySelectorAll('#dash-table tbody tr');
+      filterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          filterBtns.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const f = btn.dataset.filter;
+          rows.forEach((row) => {
+            if (f === 'ALL') row.style.display = '';
+            else if (f === 'PASS' || f === 'FAIL') row.style.display = row.dataset.status === f ? '' : 'none';
+            else row.style.display = row.dataset.cat === f ? '' : 'none';
+          });
+        });
+      });
+
+      // Quickstart code tabs
+      const snippets = {
+        gha: `- uses: actions/checkout@v4
+- uses: 0zerlin/preflight-ai@v1
+  with:
+    config-path: config.yaml
+    groq-api-key: \${{ secrets.GROQ_API_KEY }}`,
+        ollama: `provider: openai_compatible
+base_url: http://localhost:11434/v1
+model: llama3.2
+api_key_env: OLLAMA_API_KEY
+finops:
+  max_cost_usd: 0.00`,
+        openrouter: `provider: openai_compatible
+base_url: https://openrouter.ai/api/v1
+model: openai/gpt-4o-mini
+api_key_env: OPENROUTER_API_KEY
+finops:
+  max_cost_usd: 0.05`
+      };
+      const tabBtns = document.querySelectorAll('#code-tabs .tab-btn');
+      const codeEl = document.getElementById('tab-code-content');
+      const copyBtn = document.getElementById('copy-tab-btn');
+
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          tabBtns.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          if (codeEl) codeEl.textContent = snippets[btn.dataset.tab] || '';
+        });
+      });
+
+      if (copyBtn && codeEl) {
+        copyBtn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(codeEl.textContent);
+            const orig = copyBtn.textContent;
+            copyBtn.textContent = 'Copied!';
+            setTimeout(() => { copyBtn.textContent = orig; }, 1400);
+          } catch (e) {}
+        });
+      }
+    })();
   </script>
 </body>
 </html>
