@@ -15,6 +15,7 @@ from src.checks.latency import run_latency_check
 from src.reporter import generate_markdown_report
 from src.dashboard import generate_dashboard
 from src.diff import compare_latest_reports
+from src.sarif import write_sarif_report
 
 SUPPORTED_PROVIDERS = ("mock", *DEFAULT_MODELS.keys(), "openai_compatible", "http")
 
@@ -368,6 +369,15 @@ def main(argv=None):
     print(f"Markdown report saved to: {md_path}")
     dashboard_path = generate_dashboard()
     print(f"HTML dashboard updated at: {dashboard_path}")
+    sarif_path = write_sarif_report(
+        reports_dir / "preflight.sarif",
+        config["project"],
+        sanitized_results,
+        cost=cost_check,
+        latency=latency_check,
+        config_path=str(config_path),
+    )
+    print(f"SARIF report saved to: {sarif_path}")
 
     if not all_passed:
         sys.exit(1)
