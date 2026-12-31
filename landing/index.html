@@ -601,7 +601,7 @@
     "description": "Open-source CLI and GitHub Action for automated LLM regression testing, QA assertions, PII and API key leak detection, FinOps cost caps, and latency checks inside Pull Requests.",
     "url": "https://preflight-ai.analaura-chipweb.workers.dev/",
     "codeRepository": "https://github.com/0zerlin/preflight-ai",
-    "softwareVersion": "1.4.0"
+    "softwareVersion": "1.1.0"
   }
   </script>
 </head>
@@ -617,7 +617,7 @@
     </nav>
 
     <header class="hero">
-      <div class="pill">Open-Source · GitHub Action v1.3.0</div>
+      <div class="pill">Open-Source · GitHub Action v1.1.0</div>
       <h1>Catch AI regressions, leaks, and cost spikes before merge.</h1>
       <p class="subtitle">
         Lightweight PR-first guardrails for AI agents and LLM apps. Validate QA, security, FinOps cost, and latency in one <code>config.yaml</code>. No cloud account required.
@@ -639,12 +639,9 @@
       </div>
     </header>
 
-    <section id="preview">
+    <section id="preview" style="max-width: 960px; margin: 3.5rem auto; padding: 0 1.25rem; text-align:center;">
       <h2>See what PreflightAI reports</h2>
       <p class="section-sub">Real output from the sample support agent audit. No external dashboard required.</p>
-
-
-    <section class="section" style="max-width: 960px; margin: 3.5rem auto; padding: 0 1.25rem; text-align:center;">
       <span class="mono-tag">Interactive Preview</span>
       <h2>Live Audit Cockpit in Graphite</h2>
       <p class="section-sub">Filter checks below to preview how PreflightAI catches prompt regressions, PII leaks, and budget spikes right in your repo.</p>
@@ -763,8 +760,8 @@
           <p>Enforce required terms, block forbidden words, and validate strict JSON outputs across your prompts.</p>
         </div>
         <div class="card">
-          <h3 class="accent-blue">Security &amp; Red Teaming</h3>
-          <p>Catch prompt-injection leaks, unauthorized outputs, and sensitive PII patterns (emails, IDs, API keys).</p>
+          <h3 class="accent-blue">Security &amp; Fail-Closed</h3>
+          <p>Fail-closed by default (opt-in <code>on_error: "warn"</code>). Catch prompt-injection leaks, CPF/SSN PII, and API keys before merge.</p>
         </div>
         <div class="card">
           <h3 class="accent-purple">FinOps Cost Ceilings</h3>
@@ -946,18 +943,20 @@
   with:
     config-path: config.yaml
     groq-api-key: \${{ secrets.GROQ_API_KEY }}`,
-        ollama: `provider: openai_compatible
-base_url: http://localhost:11434/v1
-model: llama3.2
-api_key_env: OLLAMA_API_KEY
-finops:
-  max_cost_usd: 0.00`,
-        openrouter: `provider: openai_compatible
-base_url: https://openrouter.ai/api/v1
-model: openai/gpt-4o-mini
-api_key_env: OPENROUTER_API_KEY
-finops:
-  max_cost_usd: 0.05`
+        ollama: `target:
+  provider: "openai_compatible"
+  base_url: "http://localhost:11434/v1"
+  model: "llama3.2"
+  api_key_env: "OLLAMA_API_KEY"
+  max_cost_per_run_usd: 0.00
+  on_error: "fail"`,
+        openrouter: `target:
+  provider: "openai_compatible"
+  base_url: "https://openrouter.ai/api/v1"
+  model: "openai/gpt-4o-mini"
+  api_key_env: "OPENROUTER_API_KEY"
+  max_cost_per_run_usd: 0.05
+  on_error: "fail"`
       };
       const tabBtns = document.querySelectorAll('#code-tabs .tab-btn');
       const codeEl = document.getElementById('tab-code-content');
