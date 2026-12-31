@@ -1,4 +1,5 @@
 # ✈️ PreflightAI
+**[Live Demo & Private Pro Waitlist](https://preflight-ai.analaura-chipweb.workers.dev/)**
 
 ![PreflightAI Audit](https://github.com/0zerlin/preflight-ai/actions/workflows/preflight.yml/badge.svg)
 ![Python](https://img.shields.io/badge/python-3.12-blue.svg)

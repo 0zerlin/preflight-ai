@@ -1,0 +1,3 @@
+﻿User-agent: *
+Allow: /
+Sitemap: https://preflight-ai.analaura-chipweb.workers.dev/sitemap.xml
