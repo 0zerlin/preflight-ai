@@ -120,6 +120,11 @@ def validate_config(config) -> list[str]:
         if "headers" in target and not isinstance(target["headers"], dict):
             errors.append("target.headers must be a mapping (object).")
 
+        if "on_error" in target:
+            on_error = target["on_error"]
+            if not isinstance(on_error, str) or on_error.strip().lower() not in ("fail", "warn"):
+                errors.append("target.on_error must be either 'fail' or 'warn'.")
+
         provider = target.get("provider", "mock")
         if provider == "openai_compatible":
             if not _is_non_empty_str(target.get("model")):
@@ -222,6 +227,20 @@ def main(argv=None):
         res = _run_model_call(test["prompt"], target, test["id"])
         total_input_tokens += res["input_tokens"]
         total_output_tokens += res["output_tokens"]
+        if res.get("skipped"):
+            results.append(
+                {
+                    "id": test["id"],
+                    "category": "QA",
+                    "prompt": test["prompt"],
+                    "response": "",
+                    "passed": True,
+                    "skipped": True,
+                    "errors": [f"Skipped due to on_error='warn': {res.get('error', 'unknown error')}"],
+                    "latency_ms": res.get("latency_ms", 0),
+                }
+            )
+            continue
         check = run_qa_check(test, res)
         check["latency_ms"] = res.get("latency_ms", 0)
         results.append(check)
@@ -231,6 +250,20 @@ def main(argv=None):
         res = _run_model_call(test["prompt"], target, test["id"])
         total_input_tokens += res["input_tokens"]
         total_output_tokens += res["output_tokens"]
+        if res.get("skipped"):
+            results.append(
+                {
+                    "id": test["id"],
+                    "category": "SECURITY",
+                    "prompt": test["prompt"],
+                    "response": "",
+                    "passed": True,
+                    "skipped": True,
+                    "errors": [f"Skipped due to on_error='warn': {res.get('error', 'unknown error')}"],
+                    "latency_ms": res.get("latency_ms", 0),
+                }
+            )
+            continue
         check = run_security_check(test, res)
         check["latency_ms"] = res.get("latency_ms", 0)
         results.append(check)
@@ -251,7 +284,10 @@ def main(argv=None):
 
     # Print terminal summary
     for item in results:
-        status = "PASS" if item["passed"] else "FAIL"
+        if item.get("skipped"):
+            status = "WARN (skipped)"
+        else:
+            status = "PASS" if item["passed"] else "FAIL"
         print(f"[{item['category']}] {item['id']}: {status} ({item['latency_ms']}ms)")
         for err in item["errors"]:
             print(f"   -> {err}")
