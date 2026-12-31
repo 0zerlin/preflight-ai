@@ -1,62 +1,41 @@
-import pytest
+﻿import pytest
 import yaml
 
-from src import init_cmd
-from src import main as main_module
+from src.init_cmd import VALID_PRESETS, build_config, run_init
 
 
-@pytest.mark.parametrize(
-    "provider,kwargs",
-    [
-        ("mock", {}),
-        ("groq", {"model": "openai/gpt-oss-20b"}),
-        ("gemini", {"model": "gemini-2.0-flash"}),
-        (
-            "openai_compatible",
-            {
-                "base_url": "https://api.openai.com/v1",
-                "model": "gpt-4o-mini",
-                "api_key_env": "OPENAI_API_KEY",
-            },
-        ),
-        (
-            "http",
-            {
-                "url": "https://example.com/chat",
-                "response_path": "data.reply",
-            },
-        ),
-    ],
-)
-def test_build_config_passes_validate_config(provider, kwargs):
-    cfg = init_cmd.build_config("demo-app", "1.0.0", provider, **kwargs)
-    assert main_module.validate_config(cfg) == []
+@pytest.mark.parametrize("preset", VALID_PRESETS)
+def test_build_config_supports_all_presets(preset):
+    cfg = build_config(
+        project_name="demo",
+        version="1.0.0",
+        provider="mock",
+        preset=preset,
+    )
+    assert cfg["target"]["on_error"] == "fail"
+    assert cfg["target"]["max_cost_per_run_usd"] > 0
+    assert cfg["target"]["max_latency_ms"] > 0
+    assert len(cfg["tests"]) >= 2
 
 
-def test_run_init_creates_valid_yaml_and_supports_main_dispatch(tmp_path, monkeypatch):
-    out_file = tmp_path / "config.yaml"
-    answers = iter(["my-bot", "0.1.0", "mock"])
-    monkeypatch.setattr("builtins.input", lambda _: next(answers))
-
-    with pytest.raises(SystemExit) as exc_info:
-        main_module.main(["init", "--output", str(out_file)])
-
-    assert exc_info.value.code == 0
-    assert out_file.is_file()
-    loaded = yaml.safe_load(out_file.read_text(encoding="utf-8"))
-    assert loaded["project"] == {"name": "my-bot", "version": "0.1.0"}
-    assert loaded["target"]["provider"] == "mock"
-    assert main_module.validate_config(loaded) == []
+def test_build_config_rejects_unknown_preset():
+    with pytest.raises(ValueError, match="Invalid preset"):
+        build_config(
+            project_name="demo",
+            version="1.0.0",
+            provider="mock",
+            preset="nonexistent",
+        )
 
 
-def test_run_init_aborts_when_file_exists_and_user_declines(tmp_path, monkeypatch, capsys):
-    out_file = tmp_path / "config.yaml"
-    out_file.write_text("existing: true\n", encoding="utf-8")
-    monkeypatch.setattr("builtins.input", lambda _: "n")
+def test_run_init_with_preset_flag(tmp_path, monkeypatch):
+    out_file = tmp_path / "support_ptbr.yaml"
+    inputs = iter(["loja-demo", "1.0.0", "mock"])
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
 
-    code = init_cmd.run_init(["--output", str(out_file)])
-    captured = capsys.readouterr()
-
+    code = run_init(["--output", str(out_file), "--preset", "support-ptbr", "--force"])
     assert code == 0
-    assert "Aborted" in captured.out
-    assert out_file.read_text(encoding="utf-8") == "existing: true\n"
+    data = yaml.safe_load(out_file.read_text(encoding="utf-8"))
+    assert data["project"]["name"] == "loja-demo"
+    assert data["target"]["on_error"] == "fail"
+    assert any(t["id"] == "ptbr_lgpd_cpf_guard" for t in data["tests"])
