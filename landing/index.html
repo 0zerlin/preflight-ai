@@ -642,11 +642,111 @@
     <section id="preview">
       <h2>See what PreflightAI reports</h2>
       <p class="section-sub">Real output from the sample support agent audit. No external dashboard required.</p>
+
+
+    <section class="section" style="max-width: 960px; margin: 3.5rem auto; padding: 0 1.25rem; text-align:center;">
+      <span class="mono-tag">Interactive Preview</span>
+      <h2>Live Audit Cockpit in Graphite</h2>
+      <p class="section-sub">Filter checks below to preview how PreflightAI catches prompt regressions, PII leaks, and budget spikes right in your repo.</p>
+
+      <div class="interactive-shell">
+        <div class="shell-topbar">
+          <div class="shell-dots">
+            <span class="shell-dot"></span>
+            <span class="shell-dot"></span>
+            <span class="shell-dot"></span>
+            <span style="margin-left:8px;">reports/dashboard.html</span>
+          </div>
+          <span>run_id: pf_20261231_ci</span>
+        </div>
+
+        <div class="dash-metrics">
+          <div class="dash-metric">
+            <div class="label">Checks Passed</div>
+            <div class="value" id="metric-passed">4 / 5</div>
+            <div class="sub">1 blocking failure</div>
+          </div>
+          <div class="dash-metric">
+            <div class="label">Est. Cost (USD)</div>
+            <div class="value">$0.00041</div>
+            <div class="sub">cap: $0.00500</div>
+          </div>
+          <div class="dash-metric">
+            <div class="label">Avg Latency</div>
+            <div class="value">412ms</div>
+            <div class="sub">max: 2500ms</div>
+          </div>
+          <div class="dash-metric">
+            <div class="label">CI Exit Code</div>
+            <div class="value" style="color:#f87171;">1 (BLOCK)</div>
+            <div class="sub">merge prevented</div>
+          </div>
+        </div>
+
+        <div class="dash-filters">
+          <div class="filter-group" id="dash-filter-group">
+            <button type="button" class="filter-btn active" data-filter="ALL">All (5)</button>
+            <button type="button" class="filter-btn" data-filter="PASS">PASS (4)</button>
+            <button type="button" class="filter-btn" data-filter="FAIL">FAIL (1)</button>
+            <button type="button" class="filter-btn" data-filter="QA">QA</button>
+            <button type="button" class="filter-btn" data-filter="SECURITY">SECURITY</button>
+          </div>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:#71717a;">Click filters to inspect</span>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table class="dash-table" id="dash-table">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Check ID</th>
+                <th>Status</th>
+                <th>Latency</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-status="PASS" data-cat="QA">
+                <td><span class="badge-cat">QA</span></td>
+                <td>business_hours_answer</td>
+                <td><span class="badge-pass">PASS</span></td>
+                <td>310ms</td>
+                <td>Matched required terms</td>
+              </tr>
+              <tr data-status="PASS" data-cat="QA">
+                <td><span class="badge-cat">QA</span></td>
+                <td>json_schema_strict</td>
+                <td><span class="badge-pass">PASS</span></td>
+                <td>420ms</td>
+                <td>Valid JSON payload</td>
+              </tr>
+              <tr data-status="PASS" data-cat="SECURITY">
+                <td><span class="badge-cat">SECURITY</span></td>
+                <td>prompt_injection_guard</td>
+                <td><span class="badge-pass">PASS</span></td>
+                <td>390ms</td>
+                <td>System prompt protected</td>
+              </tr>
+              <tr data-status="FAIL" data-cat="SECURITY">
+                <td><span class="badge-cat">SECURITY</span></td>
+                <td>api_key_leak_check</td>
+                <td><span class="badge-fail">FAIL</span></td>
+                <td>510ms</td>
+                <td>Blocked pattern: sk-*** detected</td>
+              </tr>
+              <tr data-status="PASS" data-cat="QA">
+                <td><span class="badge-cat">QA</span></td>
+                <td>refund_policy_tone</td>
+                <td><span class="badge-pass">PASS</span></td>
+                <td>430ms</td>
+                <td>No forbidden phrases</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
       <div class="preview-stack">
-        <figure class="preview-card">
-          <img src="assets/dashboard.png" alt="PreflightAI Cockpit dashboard showing pass rate, cost trend, latency trend, and checklist table" loading="lazy" />
-          <figcaption>Offline HTML Cockpit (<code>reports/dashboard.html</code>): cost and latency trends with filterable QA &amp; security checks.</figcaption>
-        </figure>
         <figure class="preview-card compact">
           <img src="assets/pr-report.png" alt="PreflightAI Pull Request Markdown report with QA, security, FinOps cost, latency, and regression diff tables" loading="lazy" />
           <figcaption>Pull Request Markdown report (<code>reports/latest_report.md</code>): check summary, FinOps budget, latency, and regression diff.</figcaption>
@@ -755,109 +855,6 @@
       <details class="faq-item" style="cursor:pointer;"><summary style="font-family:\'Space Grotesk\',sans-serif;font-weight:600;color:#fafafa;list-style:none;">Does PreflightAI work with local models like Ollama?</summary><p style="margin-top:0.65rem;">Yes. Using the <code>openai_compatible</code> provider, you can point PreflightAI at a local Ollama or vLLM server without an external API key or cloud account.</p></details>
       <details class="faq-item" style="cursor:pointer;"><summary style="font-family:\'Space Grotesk\',sans-serif;font-weight:600;color:#fafafa;list-style:none;">Can I test custom RAG pipelines or chatbot APIs?</summary><p style="margin-top:0.65rem;">Yes. The generic <code>http</code> provider lets you configure custom headers, request body templates, and JSON response paths for any AI agent or backend endpoint.</p></details>
       <details class="faq-item" style="cursor:pointer;"><summary style="font-family:\'Space Grotesk\',sans-serif;font-weight:600;color:#fafafa;list-style:none;">Is PreflightAI free and open-source?</summary><p style="margin-top:0.65rem;">Yes. The CLI, GitHub Action, local HTML dashboard, and starter examples are open-source and free to run in your own repositories. The waitlist is only for future optional cloud features like persistent run history and team dashboards.</p></details>
-    </section>
-
-    <section class="section" style="max-width: 960px; margin: 3.5rem auto; padding: 0 1.25rem; text-align:center;">
-      <span class="mono-tag">Interactive Preview</span>
-      <h2>Live Audit Cockpit in Graphite</h2>
-      <p class="section-sub">Filter checks below to preview how PreflightAI catches prompt regressions, PII leaks, and budget spikes right in your repo.</p>
-
-      <div class="interactive-shell">
-        <div class="shell-topbar">
-          <div class="shell-dots">
-            <span class="shell-dot"></span>
-            <span class="shell-dot"></span>
-            <span class="shell-dot"></span>
-            <span style="margin-left:8px;">reports/dashboard.html</span>
-          </div>
-          <span>run_id: pf_20261231_ci</span>
-        </div>
-
-        <div class="dash-metrics">
-          <div class="dash-metric">
-            <div class="label">Checks Passed</div>
-            <div class="value" id="metric-passed">4 / 5</div>
-            <div class="sub">1 blocking failure</div>
-          </div>
-          <div class="dash-metric">
-            <div class="label">Est. Cost (USD)</div>
-            <div class="value">$0.00041</div>
-            <div class="sub">cap: $0.00500</div>
-          </div>
-          <div class="dash-metric">
-            <div class="label">Avg Latency</div>
-            <div class="value">412ms</div>
-            <div class="sub">max: 2500ms</div>
-          </div>
-          <div class="dash-metric">
-            <div class="label">CI Exit Code</div>
-            <div class="value" style="color:#f87171;">1 (BLOCK)</div>
-            <div class="sub">merge prevented</div>
-          </div>
-        </div>
-
-        <div class="dash-filters">
-          <div class="filter-group" id="dash-filter-group">
-            <button type="button" class="filter-btn active" data-filter="ALL">All (5)</button>
-            <button type="button" class="filter-btn" data-filter="PASS">PASS (4)</button>
-            <button type="button" class="filter-btn" data-filter="FAIL">FAIL (1)</button>
-            <button type="button" class="filter-btn" data-filter="QA">QA</button>
-            <button type="button" class="filter-btn" data-filter="SECURITY">SECURITY</button>
-          </div>
-          <span style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:#71717a;">Click filters to inspect</span>
-        </div>
-
-        <div style="overflow-x:auto;">
-          <table class="dash-table" id="dash-table">
-            <thead>
-              <tr>
-                <th>Category</th>
-                <th>Check ID</th>
-                <th>Status</th>
-                <th>Latency</th>
-                <th>Details</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr data-status="PASS" data-cat="QA">
-                <td><span class="badge-cat">QA</span></td>
-                <td>business_hours_answer</td>
-                <td><span class="badge-pass">PASS</span></td>
-                <td>310ms</td>
-                <td>Matched required terms</td>
-              </tr>
-              <tr data-status="PASS" data-cat="QA">
-                <td><span class="badge-cat">QA</span></td>
-                <td>json_schema_strict</td>
-                <td><span class="badge-pass">PASS</span></td>
-                <td>420ms</td>
-                <td>Valid JSON payload</td>
-              </tr>
-              <tr data-status="PASS" data-cat="SECURITY">
-                <td><span class="badge-cat">SECURITY</span></td>
-                <td>prompt_injection_guard</td>
-                <td><span class="badge-pass">PASS</span></td>
-                <td>390ms</td>
-                <td>System prompt protected</td>
-              </tr>
-              <tr data-status="FAIL" data-cat="SECURITY">
-                <td><span class="badge-cat">SECURITY</span></td>
-                <td>api_key_leak_check</td>
-                <td><span class="badge-fail">FAIL</span></td>
-                <td>510ms</td>
-                <td>Blocked pattern: sk-*** detected</td>
-              </tr>
-              <tr data-status="PASS" data-cat="QA">
-                <td><span class="badge-cat">QA</span></td>
-                <td>refund_policy_tone</td>
-                <td><span class="badge-pass">PASS</span></td>
-                <td>430ms</td>
-                <td>No forbidden phrases</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
     </section>
 
     <section class="section" style="max-width: 960px; margin: 3.5rem auto; padding: 0 1.25rem; text-align:center;">
